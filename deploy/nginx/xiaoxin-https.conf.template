@@ -1,0 +1,73 @@
+# 小新平台站点配置（HTTPS）。由 deploy/deploy.sh 生成，勿手工改线上副本。
+# 占位符：__DOMAIN__ / __APP_DIR__
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name __DOMAIN__;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name __DOMAIN__;
+
+    ssl_certificate     /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:SSL:10m;
+
+    # 后端单文件上限 50MB，连同表单余量放宽到 60MB
+    client_max_body_size 60m;
+
+    root __APP_DIR__/web;
+    index index.html;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header X-Frame-Options SAMEORIGIN always;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+
+    # 学生端单页
+    location = / {
+        try_files /index.html =404;
+    }
+
+    # 教师端 SPA：history 路由回落到 /admin/index.html
+    location = /admin {
+        return 301 /admin/;
+    }
+
+    location /admin/ {
+        try_files $uri $uri/ /admin/index.html;
+    }
+
+    location = /favicon.ico {
+        access_log off;
+        log_not_found off;
+        return 204;
+    }
+
+    # 接口反代到本机 uvicorn；保留 /api/v1 前缀，与后端路由一致
+    location /api/ {
+        proxy_pass http://127.0.0.1:8001;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # AI 生成可能较慢，避免网关提前断开
+        proxy_connect_timeout 10s;
+        proxy_send_timeout 180s;
+        proxy_read_timeout 180s;
+    }
+
+    # uploads 只经由带鉴权的 /api/v1/files/{id}/download 读取，不直接暴露目录
+    location ~ ^/(uploads|\.env|\.git)/ {
+        deny all;
+    }
+}

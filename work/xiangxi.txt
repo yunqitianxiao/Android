@@ -1,0 +1,2539 @@
+X I A O X I N   ·   N E W   M E D I A   A I   S T U D I O
+详细设计说明书
+《新媒体概论》AI 实训创作与作品互评平台
+LOW-LEVEL DESIGN · REVISION 3.1
+SOFTWARE DESIGN DOCUMENT   ·   VERSION 3.1   ·   整改修订版
+===TABLE 10x2===
+项目 | 内容
+文档名称 | 详细设计说明书（LLD）
+文档版本 | V3.1（依据 V3.0 修订，20
+上位文档 | 《总体设计说明书 V3.1
+修订依据 | 《整改事项汇总表》（
+项目名称 | 小新——新媒体概论 AI
+交付日期 | 2026 年 11 月 13 日
+建库口径 | 32 张物理表（25 张需求
+文档状态 | 整改修订版 · 可直接
+编制单位 | 项目组
+===END TABLE===
+本版依据《整改事项汇总表》及《页面与业务功能优化清单》修订，与 V3.0 冲突处以本版为准。
+  版本修订记录  
+===TABLE 3x4===
+版本 | 日期 | 修订说明 | 状态
+V3.0 | 2026-11-08 | 依据 SRS V3.0 与总体设 | 历史版本
+V3.1 | 2026-11-09 | 按整改意见与优化清单 | 当前版本
+===END TABLE===
+本版重点  整改 14 指出「详细设计有点简单」，本版把第五章从「路径 + 简要说明」扩写为逐接口合同：每个接口给出请求字段表、响应字段表、权限
+未调整项  整改 3（AI 请求超时参数）与整改 5（互评分配算法约束）经确认本轮不调整，相关章节沿用 V3.0；已在第十二章追踪表标注。
+  目　录  
+C O N T E N T S
+第一章　引言
+1.1 编写目的与范围　1.2 与总体设计的对应关系　1.3 文档约定　1.4 V3.1 变更索引
+第二章　前端详细设计
+2.1 小程序页面清单与路由　2.2 全局状态与本地存储　2.3 关键页面详细设计　2.4 小程序公共组件　2.5 管理后台路由与视图　2.6 请求层适配与封装
+第三章　后端详细设计
+3.1 分层结构与目录　3.2 包职责　3.3 核心服务方法签名　3.4 依赖注入与中间件　3.5 统一响应体与全局异常　3.6 异步任务与独立 Worker
+第四章　数据库详细设计
+4.1 数据表清单　4.2 公共字段约定　4.3 逐表字段定义　4.4 新增表设计说明　4.5 索引设计　4.6 外键与完整性约束　4.7 初始化与迁移　4.8 画像 JSON 与评分
+第五章　API 接口详细设计（合同）
+5.1 通用约定　5.2 认证与密码接口　5.3 AI 助手接口　5.4 画像接口　5.5 课程资料与测评接口　5.6 实训创作接口　5.7 作品互评接口　5.8 文件接口　5.9 管
+第六章　关键流程详细设计
+6.1 登录与密码状态机　6.2 AI 对话调用链与消息状态机　6.3 画像分析与评分计算　6.4 草稿实时保存与作品版本　6.5 互评分配算法　6.6 互评统计与匿名
+第七章　枚举、状态与错误码
+7.1 枚举字典　7.2 五维画像维度键名　7.3 互评维度与权重　7.4 错误码明细　7.5 系统常量
+第八章　安全详细设计
+8.1 密码策略与哈希流程　8.2 权限校验点清单　8.3 文件上传与文本校验　8.4 匿名化字段裁剪　8.5 敏感数据与脱敏　8.6 AI 输出安全校验
+第九章　异常、日志与审计
+9.1 异常处理层次　9.2 结构化日志字段　9.3 操作审计点　9.4 AI 调用日志
+第十章　测试设计要点
+10.1 单元测试范围　10.2 接口测试关键场景　10.3 与 SRS 验收项的映射
+第十一章　部署与初始化
+11.1 建库与初始化脚本　11.2 环境变量清单　11.3 上线检查清单
+第十二章　追踪矩阵
+12.1 需求—设计—实现追踪　12.2 整改追踪表　12.3 交付物对照
+  第一章　引言  
+1.1 编写目的与范围
+本文档在《总体设计说明书 V3.1》确定的架构与模块边界内，给出可直接用于编码与前后端联调的实现级设计：页面与组件、请求层适配、后端分层与方
+本文档不重复描述需求背景与系统价值（见 SRS V3.0），不重复论证架构选型（见 HLD V3.1）。
+1.2 与总体设计的对应关系
+===TABLE 9x3===
+HLD V3.1 章节 | 本文档细化章节 | 细化内容
+第三章 总体架构 / 3.2  | 第三章 后端详细设计 | 包结构、服务方法签名
+第四章 功能模块划分 | 第二章 前端详细设计 | 页面路由、数据模型、
+第六章 数据总体设计 | 第四章 数据库详细设 | 逐表字段、索引、外键
+第七章 接口总体设计 | 第五章 API 接口详细设 | 逐接口请求/响应字段
+第八章 关键业务流程 | 第六章 关键流程详细 | 伪代码、状态机、校验
+第九章 非功能设计 | 第七、八、九章 | 枚举常量、安全实现、
+第十章 部署 | 第十一章 部署与初始 | 建库脚本、环境变量、
+第十二章 追踪矩阵 | 第十二章 追踪矩阵 | 需求 → 设计 → 表/接
+===END TABLE===
+1.3 文档约定
+===TABLE 10x2===
+项目 | 约定
+数据库命名 | 小写蛇形，表名单数；
+公共字段 | created_at / updated_at DATETI
+字段类型 | MySQL 8 类型；JSON 列用
+接口命名 | 小写蛇形字段；路径资
+状态码 | HTTP 状态统一 200，业务
+幂等键 | AI 对话 request_id（客户
+默认值 | 初始密码 123456；JWT 学
+伪代码 | 类 Python 语法，省略与
+修订标记 | 【V3.1 整改 N】对应整
+===END TABLE===
+1.4 V3.1 变更索引
+===TABLE 18x4===
+来源 | 编号 | 变更摘要 | 主要落点
+整改表 | 1 | 小程序请求层改为微信 | 2.6
+整改表 | 2 | 消息状态机 pending/succes | 4.3.3 / 5.3 / 6.2
+整改表 | 3 | 本轮不调整（超时参数 | 6.2 / 12.2
+整改表 | 4 | 评分锚点写入 Skill 约 | 4.8 / 6.3 / 8.6
+整改表 | 5 | 本轮不调整（分配算法 | 6.5 / 12.2
+整改表 | 6 | 互评统计修正迭代器： | 6.6
+整改表 | 7 | 新增 assessment_question 任 | 4.3.2 / 4.4
+整改表 | 8 | 新增 peer_review_appeal 申 | 4.3.6 / 4.4 / 5.7
+整改表 | 9 | 新增 creation_work_version  | 4.3.5 / 4.4 / 6.4
+整改表 | 10 | 新增 async_task 持久化任 | 3.6 / 4.4 / 11.1
+整改表 | 11 | 下载改全员权限；file_m | 4.3.7 / 5.8 / 6.7
+整改表 | 12 | 角色收敛为 student / teac | 4.3.1 / 5.10 / 8.2
+整改表 | 13 | 删除联动、快照脱敏、 | 4.3.4 / 6.8 / 9.3
+整改表 | 14 | 第五章逐接口合同化 +  | 第五章
+优化清单 | — | 总成绩 / 现有成绩查询 | 2.3 / 5.5 / 2.5
+优化清单 | — | 草稿实时保存 + 2000 字 | 2.3 / 4.4 / 5.6 / 6.4 / 8.3
+优化清单 | — | 找回/改密双入口、密 | 2.1 / 5.2 / 6.1 / 8.1
+===END TABLE===
+  第二章　前端详细设计  
+2.1 小程序页面清单与路由   V3.1 优化
+===TABLE 14x5===
+页面路径 | 页面名称 | 主要入参 | 登录要求 | 后端分组
+pages/login/index | 登录 | 无 | 否 | /auth
+pages/password/forgot | 找回密码 | 无 | 否 | /auth
+pages/password/change | 修改密码 / 首次改密引 | mode=first|normal | 是 | /auth
+pages/index/index | 首页 | 无 | 是 | /dashboard-student
+pages/ai/index | AI 助手「小新」 | conversation_id（可选） | 是 | /ai
+pages/creation/index | AI 实训创作列表 | task_id（可选） | 是 | /creations
+pages/creation/detail | 创作任务与作品草稿编 | task_id | 是 | /creations /files
+pages/review/index | 作品互评 | task_id（可选） | 是 | /reviews
+pages/review/detail | 待评作品评分 | assignment_id | 是 | /reviews
+pages/course/index | 课程资料 | course_id | 是 | /courses /materials
+pages/task/index | 测评任务 | 无 | 是 | /assessments
+pages/portrait/index | 个人媒介素养画像 | 无 | 是 | /portrait
+pages/user/index | 个人中心（含成绩） | 无 | 是 | /auth /assessments
+===END TABLE===
+【V3.1 优化 · 账号密码 / 成绩】 新增找回密码页、修改密码页（同时承载首次强制改密引导，以 mode 区分但入口独立）、个人中心成绩区块。V3.0 中「
+2.2 全局状态与本地存储
+===TABLE 7x4===
+Key | 内容 | 写入时机 | 清除时机
+token | JWT 字符串 | 登录成功 / 改密成功后 | 退出登录 / Token 过期
+user_profile | student_id、姓名、专业 | 登录成功 / 修改密码后 | 退出登录
+ai_draft | 当前会话未发送的输入 | 输入变更 | 发送成功
+creation_draft | 作品草稿本地缓存（含 | 编辑时（防抖） | 提交成功后
+last_conversation_id | 最近一次会话 ID | 进入 AI 页 | 退出登录
+idempotency_pool | 近 20 条已发送 AI 请求 | 发送消息 | 退出登录
+===END TABLE===
+2.3 关键页面详细设计
+▍ 2.3.1 登录页 pages/login/index
+===TABLE 7x4===
+元素 | 类型 | 校验规则 | 提示文案
+系统 Logo / 名称 | image / text | 固定文案 | 小新——新媒体概论 AI
+学号输入框 | input / number | 必填、纯数字、长度 8 | 请输入学号
+密码输入框 | input / password | 必填、6—20 位（登录 | 请输入密码
+登录按钮 | button | 防重复点击、加载态 | 登录
+找回密码入口 | navigator | 跳转 pages/password/forgot | 忘记密码？
+修改密码入口 | navigator | 登录态可见，跳转 pages | 修改密码
+===END TABLE===
+===TABLE 6x4===
+事件 | 触发 | 处理 | 结果状态
+onLogin | 点击登录 | 前端格式校验 → wx.requ | success / fail / disabled
+onFirstLogin | password_changed=false | 跳转 pages/password/change?m | 引导态
+onDisabled | code=40103 | 展示账号禁用提示，不 | 禁用态
+onNeedChangePassword | code=40104 | 跳转首次改密引导页（ | 引导态
+onNetworkError | 请求异常 | 展示网络异常，允许重 | 重试态
+===END TABLE===
+▍ 2.3.2 找回密码页 pages/password/forgot   V3.1 优化
+===TABLE 6x2===
+元素 / 事件 | 规则与处理
+表单字段 | student_id（纯数字 8—12
+提交 | wx.request POST /auth/password
+限流 | 同一学号 10 分钟内最
+安全 | 不回显「学号是否存在
+与修改密码的区别 | 本页为未登录态、无旧
+===END TABLE===
+▍ 2.3.3 修改密码页 pages/password/change   V3.1 优化
+===TABLE 7x3===
+模式 | mode=first（首次强制改 | mode=normal（主动修改）
+入口 | 登录后由 password_changed= | 个人中心 / 登录页主动
+旧密码 | 必填（即初始密码 12345 | 必填
+新密码校验 | 8—20 位，至少 1 个字 | 同左
+确认新密码 | 两次输入一致 | 两次输入一致
+可跳过 | 否（无返回按钮；服务 | 可返回
+成功后 | password_changed=1，刷新 To | password_changed=1，刷新 To
+===END TABLE===
+ JAVASCRIPT 
+// 密码复杂度（前后端同一规则）
+const PWD_RE = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d!@#$%^&*_\-]{8,20}$/;
+function validateNewPassword(pwd, oldPwd) {
+  if (pwd.length < 8 || pwd.length > 20) return '密码需为 8—20 位';
+  if (!/[A-Za-z]/.test(pwd) || !/\d/.test(pwd)) return '密码需同时包含字母和数字';
+  if (pwd === oldPwd || pwd === '123456') return '新密码不得与初始密码相同';
+  return null;
+}
+【V3.1 优化 · 账号密码】 初始密码 123456 不满足复杂度是刻意设计：它只用于首次登录，靠「前端不可跳过 + 服务端 40104 拦截」强制改为合规密码，二
+▍ 2.3.4 首页 pages/index/index
+===TABLE 5x4===
+区域 | 数据字段 | 来源接口 | 空值展示
+顶部 | name / major / class_name | /auth/me | —
+五入口 | 静态配置 + 角标数量 | 聚合接口 | 角标 0 时隐藏
+学习信息 | last_chat_at / study_days / po | 聚合接口 | 显示「暂无记录」
+课程通知 | notice 列表（标题、时 | 聚合接口 | 显示「暂无通知」
+===END TABLE===
+▍ 2.3.5 AI 助手页 pages/ai/index   V3.1 整改 2
+ JSON 
+{
+    "message_id": 10231,
+    "conversation_id": 12,
+    "request_id": "9f1c...e2",       // 一次请求一个，重试复用
+    "role": "assistant",             // user | assistant
+    "content": "……",
+    "status": "success",             // pending | success | failed
+    "error_type": null,              // failed 时：timeout / key_invalid / invalid_output
+    "created_at": "2026-11-10T15:30:00+08:00"
+}
+===TABLE 8x3===
+事件 | 接口 | 处理要点
+发送消息 | POST /ai/chat | 生成 request_id 并插入本
+失败重试 | POST /ai/chat | 携带原 request_id（幂等
+重新生成 | POST /ai/chat | 携带 regenerate=true 与新
+新建会话 | POST /ai/conversations | 清空当前消息区，保留
+历史会话 | GET /ai/conversations | 抽屉列表，点击进入后
+删除会话 | DELETE /ai/conversations/{id} | 二次确认；提示画像证
+消息复制 | 本地 | 写入剪贴板
+===END TABLE===
+【V3.1 整改 2】 前端消息模型由 model_status（success/failed/timeout）改为 status 状态机 + error_type；V3.0「失败回滚并删除占位消息」改为「保留 failed 状态消息
+▍ 2.3.6 AI 实训创作页（草稿编辑）   V3.1 优化 / 整改 9
+===TABLE 5x3===
+状态 | 页面表现 | 可用操作
+未开始 / 草稿 | 显示任务要求、富文本 | 实时保存、上传附件、
+已提交 | 显示版本号、提交时间 | 查看版本历史、等待反
+已退回 | 显示教师意见 | 修改并重新提交（生成
+已截止 | 置灰编辑区 | 仅查看
+===END TABLE===
+===TABLE 7x2===
+实时保存要素 | 设计
+触发 | 文本变更防抖 1.5 s；附
+请求 | PUT /creations/works/{id}/draf
+冲突 | 服务端返回 40905 草稿
+本地兜底 | 保存失败静默重试 2 次
+文本校验 | 正文纯文本 ≤ 2000 字
+附件校验 | 图片/附件不受 2000 字
+===END TABLE===
+确认项答复  2000 字限制只作用于正文纯文本字符数，不作用于图片与附件上传。文本超限用 40007，文件超限用 40002，两类错误分别提示，互不耦合。
+【V3.1 优化 · 教案/草稿】 优化清单中的「教案编辑（草稿）」在 V3.0 无对应模块，本版就近映射到「教师端创作任务/课程资料说明草稿」与「学生端
+▍ 2.3.7 作品互评页 pages/review/index
+===TABLE 6x3===
+区域 | 字段 | 说明
+待评清单 | assignment_id / work_title / w | 匿名模式不显示作者
+评分表单 | dimensions[].score / dimension | 维度与权重由任务下发
+完成进度 | completed / required | 未完成时高亮提示
+结果汇总 | dimension_avg / weighted_avg / | 仅 published=true 后可见
+申诉 | appeal_reason / score_id / app | 独立申诉记录，展示处
+===END TABLE===
+▍ 2.3.8 个人中心 pages/user/index   V3.1 优化
+===TABLE 5x4===
+区块 | 字段 | 来源接口 | 说明
+个人信息 | student_id / name / major / cl | GET /auth/me | 展示基本信息
+总成绩 | total_score / weighted_rule /  | GET /assessments/grades/summar | 已发布测评成绩按权重
+现有成绩 | items[]{assessment_title, scor | GET /assessments/grades/summar | 逐项明细，按时间倒序
+账号操作 | 修改密码 / 退出登录 | /auth | 找回密码入口在登录页
+===END TABLE===
+【V3.1 优化 · 成绩查询】 总成绩口径明确为「已发布测评成绩的加权汇总」，不含互评结果、创作反馈与 AI 辅助记录，避免与 HLD 2.3 的业务线隔离红线
+▍ 2.3.9 画像页 pages/portrait/index
+===TABLE 5x3===
+组件 | 数据结构 | 渲染规则
+概览卡 | status / updated_at / evidence | status=insufficient 时显示
+五维雷达图 | dimensions[5].score / status | score=null 显示「数据不
+能力详情 | performance / evidence_summary | 逐维度折叠面板；分数
+成长记录 | history[] | 按时间倒序；快照中的
+===END TABLE===
+设计约束  前端严禁把 score=null 当作 0 分绘制，严禁对证据不足维度显示默认分数；雷达图缺失维度须以「数据不足」文字标注。
+2.4 小程序公共组件
+===TABLE 11x3===
+组件 | 职责 | 主要 Props
+nav-bar | 统一顶部标题与返回 | title / showBack（首次改
+chat-bubble | 消息气泡（含状态） | role / content / status / erro
+empty-state | 空数据占位 | text / icon
+status-tag | 状态标签 | status / statusMap
+file-uploader | 附件选择与上传进度（ | accept / maxSize / maxCount / 
+rich-text-editor | 正文编辑 + 字数计数 +  | value / maxLength=2000 / onAut
+radar-chart | 五维雷达图封装 | dimensions / showInsufficient
+score-form | 互评维度打分表单 | dimensions / disabled
+grade-summary | 总成绩与现有成绩卡片 | totalScore / items
+confirm-modal | 二次确认弹窗 | title / content / onConfirm
+===END TABLE===
+2.5 管理后台路由与视图   V3.1 整改 12 / 优化
+===TABLE 16x4===
+路由 | 视图目录 | 主要功能 | 所需角色
+/login | views/login | 后台登录 | 匿名
+/admin/dashboard | views/dashboard | 统计卡片、班级画像统 | teacher
+/admin/students | views/students | 学号导入、重置密码、 | teacher
+/admin/reset-requests | views/reset-requests | 找回密码申请审核与处 | teacher
+/admin/courses | views/courses | 课程与章节（草稿实时 | teacher
+/admin/course-materials | views/materials | 资料上传与可见范围 | teacher
+/admin/assessments | views/assessments | 测评任务、任务题目关 | teacher
+/admin/questions | views/questions | 题库维护 | teacher
+/admin/creations | views/creations | 创作任务、作品版本查 | teacher
+/admin/reviews | views/reviews | 互评规则、明细、仲裁 | teacher
+/admin/conversations | views/conversations | 授权会话查看、删除联 | teacher
+/admin/portraits | views/portraits | 学生画像修正、班级画 | teacher
+/admin/ai | views/settings/ai | API Key 配置与连接测试 | teacher
+/admin/skill | views/settings/skill | Skill 版本、评分锚点与 | teacher
+/admin/tasks | views/settings/tasks | 异步任务监控与人工重 | teacher
+===END TABLE===
+【V3.1 整改 12】 V3.0 中「教师 / 超管」「仅超级管理员」「教师 / 管理员」三种表述统一为单一 teacher 角色；所有后台路由不再做角色级菜单裁剪。
+【V3.1 优化 · 教师画像】 后台不设教师画像页面。/admin/portraits 只承载学生画像与班级画像统计；仪表盘移除任何面向教师自身的画像卡片。
+2.6 请求层适配与封装   V3.1 整改 1
+V3.0 该节写的是 Axios + Blob 下载，属于浏览器实现，与微信小程序的运行环境不符。本版按端拆分，两端共用同一套 URL、请求体、响应体与错误码语义，
+===TABLE 9x3===
+能力 | 学生端（微信小程序） | 管理后台（Vue 3 Web）
+普通请求 | wx.request({url, method, data, | Axios 实例，baseURL=/api/v1
+超时设置 | wx.request timeout；默认 30 | Axios timeout；默认 30 s，
+鉴权注入 | 拦截器统一写 Authorizati | 请求拦截器统一写 Autho
+文件上传 | wx.uploadFile({filePath, name, | FormData + Axios post
+文件下载 | wx.downloadFile → wx.openDoc | responseType=blob + Content-Di
+本地缓存 | wx.setStorageSync / getStorage | localStorage / sessionStorage
+响应拦截 | code!=200 统一 toast；401xx | 同左（ElMessage 提示 + 
+错误展示 | 502xx 展示「AI 服务暂不 | 同左
+===END TABLE===
+ JAVASCRIPT 
+// miniprogram/utils/request.js —— 小程序请求层（示意）
+const BASE = 'https://api.example.edu/api/v1';
+function request(path, {method='GET', data={}, timeout=30000} = {}) {
+  return new Promise((resolve, reject) => {
+    wx.request({
+      url: BASE + path, method, data, timeout,
+      header: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + wx.getStorageSync('token'),
+        'X-Request-Id': data.request_id || ''
+      },
+      success: (res) => {
+        const body = res.data || {};
+        if (body.code === 40104) { wx.navigateTo({url:'/pages/password/change?mode=first'}); return; }
+        if (String(body.code).startsWith('401')) {
+          wx.removeStorageSync('token'); wx.reLaunch({url:'/pages/login/index'}); return;
+        }
+        body.code === 200 ? resolve(body) : reject(body);
+      },
+      fail: () => reject({code: 50000, message: '网络异常，请稍后重试'})
+    });
+  });
+}
+// 文件上传：wx.uploadFile（不经过 Axios / Blob）
+function upload(filePath, bizType, extra = {}) {
+  return new Promise((resolve, reject) => wx.uploadFile({
+    url: BASE + '/files/upload', filePath, name: 'file',
+    formData: {biz_type: bizType, ...extra},
+    header: {'Authorization': 'Bearer ' + wx.getStorageSync('token')},
+    success: (r) => { const b = JSON.parse(r.data); b.code === 200 ? resolve(b.data) : reject(b); },
+    fail: () => reject({code: 50000, message: '上传失败'})
+  }));
+}
+【V3.1 整改 1】 小程序端明确使用 wx.request / wx.uploadFile / wx.downloadFile 与 wx 文件系统 API；Web 管理后台继续使用 Axios + Blob。两端接口合同、错误码与鉴权
+联调前提  微信公众平台需同时配置 request、uploadFile、downloadFile 三类服务器合法域名；体验版与正式版均需 HTTPS。
+  第三章　后端详细设计  
+3.1 分层结构与目录   V3.1 整改 10
+ TEXT 
+backend/
+├── app/
+│   ├── main.py                 应用入口、中间件注册、路由挂载
+│   ├── core/
+│   │   ├── config.py           配置读取（.env）
+│   │   ├── security.py         bcrypt / JWT / 密码复杂度校验
+│   │   ├── deps.py             get_db / current_user / require_role /
+│   │   │                       require_password_changed / idempotency
+│   │   ├── response.py         统一响应体与业务异常
+│   │   └── errors.py           错误码常量
+│   ├── database/
+│   │   ├── base.py             DeclarativeBase
+│   │   └── session.py          引擎、SessionLocal、连接池
+│   ├── models/                 SQLAlchemy ORM（按 32 张物理表分文件）
+│   ├── schemas/                Pydantic 请求 / 响应模型（与第五章合同一一对应）
+│   ├── api/v1/
+│   │   ├── auth.py  ai.py  portrait.py  courses.py  materials.py
+│   │   ├── assessments.py  creations.py  reviews.py  files.py
+│   │   └── admin/  dashboard.py  students.py  courses.py  questions.py
+│   │                creations.py  reviews.py  conversations.py
+│   │                portraits.py  ai_config.py  skill.py  tasks.py
+│   │                reset_requests.py
+│   ├── services/               领域服务（见 3.3）
+│   │   ├── auth_service.py      course_service.py    chat_service.py
+│   │   ├── portrait_service.py  creation_service.py  review_service.py
+│   │   ├── file_service.py      ai_config_service.py skill_service.py
+│   │   ├── task_service.py      draft_service.py
+│   │   └── ai_gateway.py        大模型 API 统一出口
+│   └── workers/
+│       └── task_worker.py      独立进程：领取 async_task、心跳、重试、回写
+├── skills/xiaoxin/skill.md     含画像评分锚点
+├── uploads/
+├── requirements.txt
+└── .env
+【V3.1 整改 10】 新增 workers/task_worker.py 与 task_service.py、draft_service.py；models 目录按 32 张物理表分文件；schemas 与第五章接口合同一一对应，作为 Pydantic 
+3.2 包职责
+===TABLE 8x3===
+包 | 允许做的事 | 禁止做的事
+api/v1 | 参数接收、Pydantic 校验 | 直接写 SQL、写业务逻
+schemas | 定义字段类型、范围、 | 包含业务判断
+services | 业务规则、事务边界、 | 直接构造 HTTP 响应
+models | 表结构映射与关系 | 包含业务规则
+core | 横切能力：鉴权、幂等 | 依赖具体业务表
+ai_gateway | 超时、重试、错误归类 | 写业务表
+workers | 领取并执行持久化任务 | 提供 HTTP 接口、持有 We
+===END TABLE===
+3.3 核心服务方法签名   V3.1 新增
+===TABLE 31x4===
+服务.方法 | 主要入参 | 返回 | 说明
+AuthService.login | student_id, password | LoginResult(token, password_ch | 学号格式校验、bcrypt 
+AuthService.change_password | user_id, old_pwd, new_pwd, cli | TokenPair | 校验旧密码与复杂度、
+AuthService.request_password_r | student_id, name, class_name | ResetRequest | 未登录态生成找回申请
+AuthService.handle_reset_reque | request_id, teacher_id, approv | bool | 教师核验后重置为 12345
+AuthService.reset_password | user_id | bool | 重置为 123456 的哈希，p
+AuthService.import_students | rows: list[StudentRow] | ImportResult(ok, failed[]) | 批量写入，学号冲突记
+ChatService.send_message | user_id, conversation_id, cont | ChatReply | 幂等检查 → 写 pending 
+ChatService.retry_message | user_id, request_id | ChatReply | 复用 request_id 安全重试
+ChatService.build_context | conversation_id, max_rounds | list[Message] | 按 Token 预算裁剪最近 N
+PortraitService.should_analyze | conversation_id | bool | 判断是否包含有效分析
+PortraitService.extract_eviden | conversation_ids, scoring_rubr | EvidenceDraft | Skill 约束下只提取证据
+PortraitService.compute_scores | draft, scoring_rubric | PortraitDraft | 后端按锚点规则算 score
+PortraitService.validate_and_s | draft | PortraitVersion | 结构校验后写画像、证
+PortraitService.purge_conversa | user_id, scope | PurgeResult | 删除联动：清消息/证
+CourseService.grade_summary | user_id | GradeSummary | 总成绩与现有成绩明细
+DraftService.autosave | biz_type, biz_id, editor_id, c | DraftSnapshot | 文本字数/附件校验、
+CreationService.submit_work | user_id, work_id, ai_declared, | WorkVersion | 校验截止与次数，事务
+CreationService.list_versions | work_id, user_id | list[WorkVersion] | 版本历史，含附件、AI 
+ReviewService.generate_assignm | review_task_id | list[Assignment] | 按规则生成分配，排除
+ReviewService.submit_score | user_id, assignment_id, scores | ScoreResult | 校验分值、字数、截止
+ReviewService.statistics | review_task_id | ReviewStats | 先排序并物化列表，再
+ReviewService.submit_appeal | user_id, score_id, reason | Appeal | 写独立申诉记录
+ReviewService.handle_appeal | appeal_id, teacher_id, opinion | Appeal | 教师处理并回写处理意
+FileService.save | upload_file, biz_type, biz_ref | FileMeta | 类型/大小/MIME 校验、
+FileService.authorize_download | user_id, file_id | bool | 全员权限：仅校验登录
+TaskService.enqueue | task_type, payload, idem_key | Task | 持久化任务入队，同一
+TaskService.claim | worker_id, batch | list[Task] | 事务内乐观锁领取 pendi
+TaskService.heartbeat / finish | task_id, ... | bool | 心跳续约、成功回写、
+AIConfigService.test_connectio | config | TestResult | 用解密后的 Key 发起一
+AIGateway.chat | messages, skill, config | str | 超时/重试参数沿用 V3.0
+===END TABLE===
+3.4 依赖注入与中间件
+===TABLE 10x3===
+名称 | 类型 | 作用
+get_db | 依赖 | 每请求一个 Session，结
+current_user | 依赖 | 解析 JWT，返回 user_id / 
+require_role(*roles) | 依赖工厂 | 角色校验（student / teach
+require_password_changed | 依赖 | password_changed=0 且非白
+idempotency | 依赖 | 按 (user_id, request_id) 检
+require_course_scope | 依赖 | 教师仅能访问其授课课
+RequestIDMiddleware | 中间件 | 注入 request_id，写入结
+ExceptionHandler | 全局 | 捕获业务异常与未处理
+CORSMiddleware | 中间件 | 仅允许管理后台来源域
+===END TABLE===
+3.5 统一响应体与全局异常
+ PYTHON 
+class BizError(Exception):
+    def __init__(self, code: int, message: str):
+        self.code, self.message = code, message
+@app.exception_handler(BizError)
+async def biz_handler(request, exc: BizError):
+    return JSONResponse(status_code=200, content={
+        "code": exc.code,
+        "message": exc.message,
+        "data": None,
+        "request_id": request.state.request_id,
+    })
+@app.exception_handler(Exception)
+async def unknown_handler(request, exc):
+    logger.exception("unhandled", extra={"request_id": request.state.request_id})
+    return JSONResponse(status_code=200, content={
+        "code": 50000, "message": "系统繁忙，请稍后重试", "data": None,
+        "request_id": request.state.request_id
+    })
+设计约束  HTTP 状态码恒为 200，业务成败由 code 判定；未知异常不向前端暴露堆栈、SQL 或文件路径。request_id 随响应体返回，AI 对话场景下即客户端幂等
+3.6 异步任务与独立 Worker   V3.1 整改 10
+V3.0 使用「进程内后台任务 + Uvicorn 多 worker」，任务随进程重启丢失，且多 worker 各自触发定时任务会重复执行。本版改为持久化任务表 + 独立 Worker 进
+===TABLE 6x4===
+任务类型 | 触发方式 | 职责 | 幂等键
+portrait_analyze | 有效对话达阈值 / 教师 | 证据提取、评分计算、 | user_id + trigger_message_id
+review_assign | 互评任务发布时 | 生成 peer_review_assignment | review_task_id
+deadline_scan | Worker 内置调度，每 5  | 更新已截止的创作与互 | scan_minute
+purge_conversation | 学生申请删除 / 教师审 | 删除联动、快照脱敏、 | purge_request_id
+draft_cleanup | Worker 内置调度，每日 | 清理超过 TTL 的 draft_sna | cleanup_date
+===END TABLE===
+ PYTHON 
+# workers/task_worker.py —— 独立进程，与 Web 进程分离
+def loop(worker_id):
+    while True:
+        tasks = TaskService.claim(worker_id, batch=10)   # 事务内乐观锁领取
+        for t in tasks:
+            try:
+                with heartbeat(t.id, interval=10):        # 心跳续约，防重复领取
+                    run(t.type, t.payload)
+                TaskService.finish(t.id)
+            except Exception as e:
+                TaskService.fail(t.id, error=str(e))      # 退避重试，超限置 dead
+        sleep(POLL_INTERVAL)
+===TABLE 7x2===
+字段 | 设计
+状态机 | pending → running → succes
+领取 | UPDATE async_task SET status=r
+心跳 | 每 10 s 续约 lease_until；
+重试 | 指数退避 10 s / 30 s / 90 
+幂等 | 入队以 idem_key 唯一约
+部署 | uvicorn app.main:app --workers
+===END TABLE===
+  第四章　数据库详细设计  
+4.1 数据表清单   V3.1 表口径
+===TABLE 17x4===
+分组 | 表名 | 用途 | 状态
+账号与权限 | user / admin_user / role | 学生、后台账号与角色 | 沿用
+账号与权限 | password_reset_request | 找回密码申请与处理 | V3.1 新增
+课程与教学 | course / course_chapter / cour | 课程、章节、资料 | 沿用
+课程与教学 | assessment / assessment_submis | 测评任务、提交、成绩 | 沿用
+课程与教学 | question / question_option | 题库与选项 | 沿用
+课程与教学 | assessment_question | 测评任务—题目关联（ | V3.1 新增
+AI 对话 | ai_conversation / ai_message | 会话与消息 | V3.1 修改
+画像 | user_portrait / portrait_evide | 画像、证据、历史快照 | V3.1 修改
+实训创作 | creation_task / creation_work  | 任务、作品聚合根、辅 | V3.1 修改
+实训创作 | creation_work_version | 作品提交版本快照 | V3.1 新增
+作品互评 | peer_review_task / peer_review | 规则、分配、评分 | 沿用
+作品互评 | peer_review_appeal | 互评申诉与处理 | V3.1 新增
+系统配置 | ai_config / skill_config / ope | 密钥、Skill、审计 | 沿用
+实现支撑 | file_meta | 上传文件元数据与业务 | V3.1 修改
+实现支撑 | async_task | 持久化异步任务 | V3.1 新增
+实现支撑 | draft_snapshot | 草稿实时保存快照 | V3.1 新增
+===END TABLE===
+表数量口径  SRS V3.0 第 6.2 节的 25 张业务表为需求基线，口径不变。V3.1 新增 4 张业务表（password_reset_request、assessment_question、creation_work_version、peer_review
+4.2 公共字段约定
+===TABLE 5x4===
+字段 | 类型 | 约束 | 说明
+id | BIGINT UNSIGNED | PK, AUTO_INCREMENT | 各表统一主键
+created_at | DATETIME | NOT NULL, DEFAULT CURRENT_TIME | 创建时间
+updated_at | DATETIME | NOT NULL, DEFAULT ... ON UPDAT | 更新时间
+is_deleted | TINYINT(1) | NOT NULL, DEFAULT 0 | 软删除标记（业务表使
+===END TABLE===
+4.3 逐表字段定义
+▍ 4.3.1 账号与权限
+user（学生账号）
+===TABLE 11x4===
+字段 | 类型 | 约束 | 说明
+id | BIGINT UNSIGNED | PK | 主键
+student_id | VARCHAR(32) | UK, NOT NULL | 学号，唯一，作为登录
+name | VARCHAR(64) | NOT NULL | 姓名
+password_hash | CHAR(60) | NOT NULL | bcrypt 哈希，初始值为 1
+password_changed | TINYINT(1) | NOT NULL, DEFAULT 0 | 是否已修改初始密码；
+password_complexity_ok | TINYINT(1) | NOT NULL, DEFAULT 0 | 当前密码是否满足字母
+major / class_name | VARCHAR(64) | NOT NULL | 专业 / 班级
+avatar_url | VARCHAR(255) | NULL | 头像
+status | TINYINT | NOT NULL, DEFAULT 1 | 1 正常 / 0 禁用
+created_at / updated_at | DATETIME | NOT NULL | 公共字段
+===END TABLE===
+admin_user（后台账号）
+===TABLE 5x4===
+字段 | 类型 | 约束 | 说明
+id / username | BIGINT UNSIGNED / VARCHAR(64) | PK / UK, NOT NULL | 主键 / 后台登录账号
+password_hash / real_name | CHAR(60) / VARCHAR(64) | NOT NULL / NULL | bcrypt 哈希 / 姓名
+role_id | BIGINT UNSIGNED | FK → role.id | 统一指向 teacher 角色
+status / created_at / updated_ | TINYINT / DATETIME | DEFAULT 1 / NOT NULL | 状态与公共字段
+===END TABLE===
+role（角色）
+===TABLE 4x4===
+字段 | 类型 | 约束 | 说明
+id / role_code | BIGINT UNSIGNED / VARCHAR(32) | PK / UK | 仅保留 student / teacher 
+role_name | VARCHAR(64) | NOT NULL | 学生 / 教师（管理员）
+permission_json | JSON | NULL | 权限点集合；teacher 拥
+===END TABLE===
+【V3.1 整改 12】 V3.0 的 super_admin / teacher / admin 三行收敛为 student / teacher 两行；init_data.sql 不再插入「普通管理员」，历史账号迁移时统一映射到 teacher。
+【V3.1 优化 · 账号密码】 user 新增 password_complexity_ok 便于后台查看合规状态；改密成功后置 1，重置密码后置 0。
+▍ 4.3.2 课程与教学
+沿用 V3.0 的 course、course_chapter、course_material、assessment、assessment_submission、assessment_grade、question、question_option 字段定义，此处不重复。V3.0 中 assessment_grad
+assessment_question（测评任务—题目关联，V3.1 新增）
+===TABLE 12x4===
+字段 | 类型 | 约束 | 说明
+id | BIGINT UNSIGNED | PK | 主键
+assessment_id | BIGINT UNSIGNED | FK → assessment.id | 测评任务
+question_id | BIGINT UNSIGNED | FK → question.id | 题库题目
+question_order | INT | NOT NULL | 题目在任务中的顺序，
+score | DECIMAL(5,2) | NOT NULL, DEFAULT 0 | 本题在该任务中的分值
+question_snapshot | JSON | NOT NULL | 组卷时的题目与选项快
+question_version | INT | NOT NULL, DEFAULT 1 | 题目版本号
+weight | DECIMAL(5,4) | NULL | 该任务在总成绩中的权
+UK(assessment_id, question_id) | — | UNIQUE | 同一任务中同一题目不
+idx_assessment_order | — | INDEX | (assessment_id, question_order
+created_at | DATETIME | NOT NULL | 关联创建时间
+===END TABLE===
+【V3.1 整改 7】 V3.0 只有题目与选项，无法表达「一次测评用了哪几题、顺序如何、各占多少分」。本表补齐关联结构，并以 question_snapshot 保证题库被修
+▍ 4.3.3 AI 对话
+ai_conversation 沿用 V3.0 定义。ai_message 修改如下：
+===TABLE 12x4===
+字段 | 类型 | 约束 | 说明
+id / conversation_id / user_id | BIGINT UNSIGNED | PK / FK / FK | 主键 / 会话 / 用户
+request_id | CHAR(36) | NOT NULL | 一次请求的唯一标识；
+role | VARCHAR(16) | NOT NULL | user / assistant / system
+content | TEXT | NULL | 消息内容；pending 时 ass
+status | VARCHAR(16) | NOT NULL, DEFAULT success | pending / success / failed（V
+error_type | VARCHAR(32) | NULL | failed 时：timeout / key_inv
+retry_of | BIGINT UNSIGNED | NULL | 重新生成来源消息 ID
+token_usage | INT | NULL | 本次调用 Token 数（不
+created_at / updated_at | DATETIME | NOT NULL | 消息时间与状态更新时
+UK(user_id, request_id, role) | — | UNIQUE | 幂等约束：同一请求同
+idx_conv_time | — | INDEX | (conversation_id, created_at)
+===END TABLE===
+【V3.1 整改 2】 消息保存与失败处理统一为状态机：调用前写 user(success) 与 assistant(pending)，成功置 success 并回填 content，失败置 failed 并写 error_type。reque
+▍ 4.3.4 画像
+user_portrait 与 portrait_evidence 沿用 V3.0 定义（dimensions JSON、version、evidence_count、强制外键 message_id）。portrait_history 修改如下：
+===TABLE 8x4===
+字段 | 类型 | 约束 | 说明
+id / user_id / version | BIGINT UNSIGNED / INT | PK / FK / NOT NULL | 主键 / 学生 / 版本号
+snapshot | JSON | NOT NULL | 该版本完整快照（含五
+change_note | VARCHAR(255) | NULL | 新增证据 / 人工修正 / 
+corrected_by | BIGINT UNSIGNED | FK, NULL | 人工修正教师
+reviewed_by / reviewed_at | BIGINT UNSIGNED / DATETIME | NULL | 教师复核人与时间（V3.
+sanitized | TINYINT(1) | NOT NULL, DEFAULT 0 | 是否已按删除联动完成
+created_at | DATETIME | NOT NULL | 生成时间
+===END TABLE===
+【V3.1 整改 4 / 13】 新增 reviewed_by / reviewed_at 支撑「教师复核后发布」；新增 sanitized 标记删除联动中已完成证据摘要清理的快照。
+▍ 4.3.5 实训创作
+creation_task 沿用 V3.0。creation_work 由「内容载体」改为「聚合根」：
+===TABLE 10x4===
+字段 | 类型 | 约束 | 说明
+id / task_id / user_id | BIGINT UNSIGNED | PK / FK / FK | 主键 / 任务 / 作者
+title | VARCHAR(128) | NOT NULL | 作品标题（最新版）
+current_version_id | BIGINT UNSIGNED | FK, NULL | 当前版本指针（V3.1 新
+latest_draft_id | BIGINT UNSIGNED | FK, NULL | 最近一次草稿快照（V3.
+submit_count | INT | DEFAULT 0 | 提交次数
+status | VARCHAR(24) | DEFAULT draft | draft / submitted / returned /
+teacher_feedback | TEXT | NULL | 教师反馈
+created_at / updated_at | DATETIME | NOT NULL | 公共字段
+UK(task_id, user_id) | — | UNIQUE | 一人一任务一件作品（
+===END TABLE===
+creation_work_version（作品提交版本，V3.1 新增）
+===TABLE 12x4===
+字段 | 类型 | 约束 | 说明
+id | BIGINT UNSIGNED | PK | 主键
+work_id | BIGINT UNSIGNED | FK → creation_work.id | 所属作品
+version_no | INT | NOT NULL | 从 1 递增；每次提交 +1
+title | VARCHAR(128) | NOT NULL | 该版本标题
+content | TEXT | NULL | 该版本正文 / 创作说明
+file_id | BIGINT UNSIGNED | FK, NULL | 该版本附件（指向 file_
+ai_declared | TINYINT(1) | NOT NULL, DEFAULT 0 | 该版本的 AI 参与声明
+content_hash | CHAR(64) | NULL | 正文 + 附件摘要，用于
+submitted_at | DATETIME | NOT NULL | 提交时间
+UK(work_id, version_no) | — | UNIQUE | 版本号唯一，禁止覆盖
+idx_work_version | — | INDEX | (work_id, version_no DESC)
+===END TABLE===
+【V3.1 整改 9】 V3.0 的 creation_work 只有一份 content / 一个 file_id / 一个 submit_count，重新提交会覆盖历史。本版把每次提交固化为不可变版本；peer_review_assig
+creation_ai_assist_log 沿用 V3.0，仅记录辅助类型与次数，不保存 AI 生成的完整作品内容，不参与评分，也不被 PortraitService 读取。
+▍ 4.3.6 作品互评
+peer_review_task、peer_review_assignment、peer_review_score 沿用 V3.0；assignment 增加 work_version_id 字段指向被评版本，score 保留 appeal_status 作为冗余展示字段，但完整
+peer_review_appeal（互评申诉，V3.1 新增）
+===TABLE 13x4===
+字段 | 类型 | 约束 | 说明
+id | BIGINT UNSIGNED | PK | 主键
+score_id | BIGINT UNSIGNED | FK → peer_review_score.id | 被申诉的评分
+review_task_id / work_id | BIGINT UNSIGNED | FK | 互评任务 / 作品（冗余
+appellant_id | BIGINT UNSIGNED | FK → user.id | 发起申诉的学生
+appeal_reason | VARCHAR(512) | NOT NULL | 申诉理由
+status | VARCHAR(24) | DEFAULT pending | pending / accepted / rejected 
+handle_comment | VARCHAR(512) | NULL | 教师处理意见
+handled_by | BIGINT UNSIGNED | FK, NULL | 处理教师
+handled_at | DATETIME | NULL | 处理时间
+created_at / updated_at | DATETIME | NOT NULL | 公共字段
+UK(score_id, appellant_id) | — | UNIQUE | 同一评分同一学生不重
+idx_task_status | — | INDEX | (review_task_id, status) 支
+===END TABLE===
+【V3.1 整改 8】 V3.0 把申诉塞在 peer_review_score.appeal_status 一个字段里，无法记录理由、处理人、意见与时间线。本表独立承载完整申诉流程。
+▍ 4.3.7 系统配置与文件
+ai_config / skill_config / operation_log 沿用 V3.0。skill_config 新增 rubric_version 字段，记录画像评分锚点版本，便于画像版本追溯使用了哪一版评分规则。
+file_meta（文件元数据，V3.1 修改）
+===TABLE 10x4===
+字段 | 类型 | 约束 | 说明
+id | BIGINT UNSIGNED | PK | 主键
+biz_type | VARCHAR(32) | NOT NULL | material / assessment / creati
+biz_ref_type | VARCHAR(32) | NOT NULL | 关联业务对象类型：cou
+biz_ref_id | BIGINT UNSIGNED | NOT NULL | 关联业务对象 ID（V3.1 
+original_name / stored_path | VARCHAR(255) / VARCHAR(512) | NOT NULL | 原始文件名 / 重命名后
+mime_type / size_bytes | VARCHAR(128) / BIGINT | NOT NULL | MIME 与大小
+uploaded_by | BIGINT UNSIGNED | FK | 上传人
+is_deleted / created_at | TINYINT(1) / DATETIME | DEFAULT 0 / NOT NULL | 软删除标记与上传时间
+idx_biz_ref | — | INDEX | (biz_ref_type, biz_ref_id) 支
+===END TABLE===
+【V3.1 整改 11】 按客户确认口径，下载鉴权不再依赖业务归属判断；但文件与业务对象的关联规则仍必须补全，用于删除联动（按 biz_ref 找到并清理失
+4.4 新增表设计说明
+▍ 4.4.1 async_task（持久化异步任务，V3.1 新增）
+===TABLE 13x4===
+字段 | 类型 | 约束 | 说明
+id | BIGINT UNSIGNED | PK | 主键
+task_type | VARCHAR(48) | NOT NULL | portrait_analyze / review_assi
+payload | JSON | NOT NULL | 任务入参（不含敏感正
+idem_key | VARCHAR(128) | UK, NOT NULL | 幂等键，重复入队直接
+status | VARCHAR(16) | NOT NULL, DEFAULT pending | pending / running / success / 
+retry_count / max_retry | INT | DEFAULT 0 / 3 | 已重试次数与上限
+worker_id | VARCHAR(64) | NULL | 领取该任务的 Worker 标
+lease_until | DATETIME | NULL | 租约到期时间；过期后
+last_error | VARCHAR(512) | NULL | 最近一次失败原因（脱
+run_after | DATETIME | NOT NULL | 最早可执行时间，实现
+created_at / updated_at | DATETIME | NOT NULL | 公共字段
+idx_claim | — | INDEX | (status, run_after, lease_unti
+===END TABLE===
+【V3.1 整改 10】 任务不再存于进程内存。领取用事务内乐观锁 + 租约，崩溃后自动回收；失败按退避重试，超限置 dead 并提供人工重试入口。
+▍ 4.4.2 draft_snapshot（草稿实时保存快照，V3.1 新增）
+===TABLE 11x4===
+字段 | 类型 | 约束 | 说明
+id | BIGINT UNSIGNED | PK | 主键
+biz_type | VARCHAR(32) | NOT NULL | creation_work / creation_task 
+biz_id | BIGINT UNSIGNED | NOT NULL | 编辑对象 ID
+editor_id / editor_role | BIGINT UNSIGNED / VARCHAR(16) | NOT NULL | 编辑者与角色
+client_version | INT | NOT NULL | 乐观锁版本号，客户端
+content | TEXT | NULL | 正文纯文本（≤ 2000 字
+file_ids | JSON | NULL | 已上传附件 ID 列表（
+text_length | INT | NOT NULL, DEFAULT 0 | 正文字符数，服务端重
+saved_at | DATETIME | NOT NULL | 服务端保存时间，用于
+UK(biz_type, biz_id, editor_id | — | UNIQUE | 同一编辑者同一对象只
+===END TABLE===
+实现说明  同一编辑者同一对象保留「当前草稿行 + 最近 5 版历史行」（历史行以 is_history 标记或独立归档），超过 30 天由 draft_cleanup 任务清理。client_v
+▍ 4.4.3 password_reset_request（找回密码申请，V3.1 新增）
+===TABLE 10x4===
+字段 | 类型 | 约束 | 说明
+id | BIGINT UNSIGNED | PK | 主键
+student_id / name / class_name | VARCHAR | NOT NULL | 学生提交的身份核验信
+user_id | BIGINT UNSIGNED | FK, NULL | 匹配到的学生；匹配不
+status | VARCHAR(16) | DEFAULT pending | pending / approved / rejected
+handled_by / handled_at | BIGINT UNSIGNED / DATETIME | NULL | 处理教师与时间
+handle_note | VARCHAR(255) | NULL | 处理备注
+request_ip_hash | CHAR(64) | NULL | 脱敏后的来源标识，用
+created_at | DATETIME | NOT NULL | 申请时间
+idx_status_time | — | INDEX | (status, created_at) 支持后
+===END TABLE===
+4.5 索引设计
+===TABLE 22x4===
+表 | 索引 | 类型 | 用途
+user | uk_student_id(student_id) | UNIQUE | 登录与导入去重
+user | idx_class(major, class_name) | NORMAL | 班级筛选
+ai_message | uk_request(user_id, request_id | UNIQUE | AI 请求幂等
+ai_message | idx_conv_time(conversation_id, | NORMAL | 会话消息与上下文
+ai_conversation | idx_user_time(user_id, last_me | NORMAL | 会话列表
+portrait_evidence | idx_portrait_dim(portrait_id,  | NORMAL | 证据查询
+portrait_evidence | idx_message(message_id) | NORMAL | 证据回溯与删除联动
+portrait_history | idx_user_version(user_id, vers | NORMAL | 版本列表与脱敏扫描
+creation_work | idx_task_user(task_id, user_id | NORMAL | 任务作品列表
+creation_work_version | uk_work_version(work_id, versi | UNIQUE | 版本唯一，禁止覆盖
+assessment_question | uk_assess_question(assessment_ | UNIQUE | 任务题目不重复
+assessment_question | idx_assessment_order(assessmen | NORMAL | 按序取题
+assessment_grade | idx_publish(submission_id, pub | NORMAL | 成绩汇总仅取已发布
+peer_review_assignment | idx_task_reviewer(review_task_ | NORMAL | 待评清单
+peer_review_score | idx_task_work(review_task_id,  | NORMAL | 统计与汇总
+peer_review_appeal | uk_score_appellant(score_id, a | UNIQUE | 防重复申诉
+file_meta | idx_biz_ref(biz_ref_type, biz_ | NORMAL | 删除联动与归属查询
+async_task | uk_idem(idem_key) | UNIQUE | 任务入队幂等
+async_task | idx_claim(status, run_after, l | NORMAL | Worker 领取
+draft_snapshot | uk_biz_editor(biz_type, biz_id | UNIQUE | 草稿当前行
+operation_log | idx_operator_time(operator_id, | NORMAL | 审计查询
+===END TABLE===
+4.6 外键与完整性约束
+===TABLE 11x2===
+约束 | 说明
+证据强关联 | portrait_evidence.message_id 
+一人一作品 | creation_work 对 (task_id, us
+版本不可变 | creation_work_version 仅允
+一分配一评分 | peer_review_score.assignment_i
+禁止自评 | 生成分配时保证 reviewer
+成绩来源 | assessment_grade 只能由教
+消息幂等 | ai_message 上 (user_id, reque
+任务幂等 | async_task.idem_key 唯一；
+删除联动 | 删除会话时同步清理消
+文件关联 | file_meta 的 (biz_ref_type, b
+===END TABLE===
+4.7 初始化数据
+ SQL 
+-- 角色：V3.1 起仅两类
+INSERT INTO role(role_code, role_name) VALUES
+  ('student','学生'), ('teacher','教师（管理员）');
+-- 后台账号：统一 teacher 角色（首次登录后必须修改密码）
+-- 不写死 role_id，按 role_code 取，避免角色收敛后序号歧义
+INSERT INTO admin_user(username, password_hash, real_name, role_id, status)
+SELECT 'admin', '<bcrypt_hash>', '课程教师（管理员）', role_id, 1
+  FROM role WHERE role_code = 'teacher';
+-- 学生由教师按学号批量导入，初始密码统一为 123456 的 bcrypt 哈希
+-- INSERT INTO user(student_id, name, password_hash, major, class_name) ...;
+INSERT INTO ai_config(config_key, status) VALUES ('default', 'inactive');
+V3.0 已有的迁移步骤（学号映射、密码重置、新增创作与互评表）继续沿用。V3.1 在此基础上追加以下迁移步骤：
+===TABLE 8x2===
+步骤 | 迁移内容
+M1 | role 表删除 admin / super_a
+M2 | ai_message 新增 request_id /
+M3 | 按现有 creation_work 生成
+M4 | peer_review_score 中 appeal_s
+M5 | file_meta 按各业务表 file
+M6 | 新增 assessment_question / a
+M7 | 迁移在测试环境演练并
+===END TABLE===
+4.8 画像 JSON 结构与评分锚点   V3.1 整改 4
+ JSON 
+{
+  "user_id": 1001,
+  "updated_at": "2026-11-10T15:30:00+08:00",
+  "rubric_version": "rubric-2026-11-09",
+  "dimensions": {
+    "information_acquisition": {
+      "score": null,
+      "status": "insufficient_evidence",
+      "confidence": 0.0,
+      "evidence": []
+    },
+    "information_identification": {
+      "score": 78,
+      "status": "provisional",
+      "confidence": 0.72,
+      "evidence": [
+        {"conversation_id": 12, "message_id": 10231,
+         "summary": "能够主动质疑未经证实的信息",
+         "anchor_level": "L3",
+         "observed_at": "2026-11-10"}
+      ]
+    }
+  }
+}
+===TABLE 8x2===
+校验项 | 规则
+维度键名 | 必须为 5 个规定键之一
+score | 0—100 整数或 null；statu
+confidence | 0.0—1.0，超过范围拒绝
+evidence | 必须引用真实存在的 co
+禁止推断 | 不得出现性格、心理、
+分数来源 | 模型输出不得包含 score
+模型输出 | 只允许 dimension_key / evid
+===END TABLE===
+Skill 中评分锚点小节（由教师维护，示例结构）：
+ SKILL.MD 
+## 画像评分锚点（教师定义，模型不得修改）
+维度：information_identification
+  L1 (0-40)   完全接受未经核实的信息，无质疑意识
+  L2 (41-60)  偶有质疑但无核查行为
+  L3 (61-80)  主动质疑并尝试核查来源            -> 基准分 70
+  L4 (81-100) 系统性事实核查、能说明核查路径      -> 基准分 90
+规则：
+  - 模型只输出证据摘要与命中的 anchor_level，不得输出 score
+  - 后端按 anchor_level 基准分 + 证据条数增益（每条 +2，上限 +10）计算 score
+  - 有效证据 < 2 条时 score=null、status=insufficient_evidence
+  - confidence = min(1.0, 0.4 + 0.15 * 证据条数)
+  - 任何维度的结果须教师复核（reviewed_by）后才对学生展示
+【V3.1 整改 4】 V3.0 有 score / confidence 字段但没有说明分数怎么产生。本版把评分依据、锚点分档与计算规则写进 Skill 约束模型行为，模型只提证据；后
+  第五章　API 接口详细设计（合同）     V3.1 整改 14
+【V3.1 整改 14】 V3.0 第五章多数接口只有路径与一句说明，无法支撑前后端联调。本版对每个接口统一给出「方法与路径 / 权限 / 幂等 / 分页 / 请求字段
+5.1 通用约定
+===TABLE 12x2===
+项目 | 约定
+Base URL | /api/v1
+请求头 | Content-Type: application/json
+响应体 | { code, message, data, request
+分页 | GET 列表支持 page（默认
+时间格式 | ISO 8601，含 +08:00 时区
+ID 类型 | 统一 64 位无符号整数
+空值 | 无数据返回空数组或 nu
+字段校验 | Pydantic v2 模型为准；校
+幂等约定 | 写操作以 client_token 或 
+权限约定 | 所有「本人」资源忽略
+首次改密拦截 | password_changed=0 时，除
+===END TABLE===
+===TABLE 5x2===
+白名单接口（password_cha | 说明
+GET /auth/me | 读取基本信息，用于引
+PUT /auth/password | 执行改密本身
+POST /auth/logout | 允许退出重新登录
+POST /auth/password/forgot | 未登录态，不涉及 JWT
+===END TABLE===
+5.2 认证与密码接口   V3.1 优化
+▍ 5.2.1 学生登录
+===TABLE 5x2===
+项 | 内容
+方法与路径 | POST /auth/login
+权限 | 匿名
+幂等 / 重复提交 | 不适用（登录本身无副
+分页 | 不适用
+===END TABLE===
+请求字段
+===TABLE 3x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+student_id | string | 是 | 纯数字，长度 8—12， | 学号，作为登录账号
+password | string | 是 | 长度 6—20；登录阶段 | 初始为 123456
+===END TABLE===
+响应 data 字段
+===TABLE 5x3===
+字段 | 类型 | 说明
+token | string | JWT（HS256），有效期 604
+expires_in | int | Token 有效秒数
+password_changed | bool | false 时前端必须进入首
+profile | object | student_id / name / major / cl
+===END TABLE===
+错误码
+===TABLE 6x3===
+code | 触发条件 | 前端处理
+40001 | 学号格式不正确 | 提示「请输入正确的学
+40101 | 学号或密码错误 | 统一提示，不区分账号
+40103 | 账号已禁用 | 展示禁用提示，不跳转
+40104 | 需先修改初始密码 | 跳首次改密页（登录后
+42901 | 登录尝试过于频繁 | 提示稍后重试
+===END TABLE===
+数据校验与重复提交处理
+登录失败信息统一为「学号或密码错误」，避免学号枚举；连续失败按 IP + 学号限流。
+JWT 载荷含 user_id / role=student / student_id / password_changed；密码校验使用 bcrypt.checkpw。
+登录成功写 operation_log（不含密码）；Token 不写入服务端日志。
+ JSON 
+// Request
+{"student_id": "20260001", "password": "123456"}
+// Response
+{"code": 200, "message": "success", "request_id": "a1...",
+ "data": {"token": "<jwt>", "expires_in": 604800,
+          "password_changed": false,
+          "profile": {"student_id": "20260001", "name": "张同学",
+                      "major": "广播电视编导", "class_name": "编导2401"}}}
+▍ 5.2.2 修改密码 / 首次强制改密   V3.1 优化
+===TABLE 5x2===
+项 | 内容
+方法与路径 | PUT /auth/password
+权限 | 登录用户（白名单接口
+幂等 / 重复提交 | client_token 幂等；重复
+分页 | 不适用
+===END TABLE===
+请求字段
+===TABLE 6x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+old_password | string | 是 | 6—20 位；须与当前 bcry | 首次改密时即初始密码
+new_password | string | 是 | 8—20 位，正则 ^(?=.*[A-Z | 须同时含字母与数字
+confirm_password | string | 是 | 与 new_password 完全一致 | 前端与后端双重校验
+client_token | string | 是 | UUIDv4，24 小时内幂等 | 防重复提交
+mode | string | 否 | first | normal，默认 normal | 仅用于前端引导与审计
+===END TABLE===
+响应 data 字段
+===TABLE 4x3===
+字段 | 类型 | 说明
+password_changed | bool | 固定返回 true
+password_complexity_ok | bool | 固定返回 true
+token | string | 刷新后的 JWT（旧 Token 
+===END TABLE===
+错误码
+===TABLE 5x3===
+code | 触发条件 | 前端处理
+40006 | 密码不满足复杂度（纯 | 提示「密码需为 8—20 
+40008 | 两次输入不一致，或新 | 字段级提示
+40101 | 旧密码错误 | 提示「原密码不正确」
+40906 | client_token 已使用且参 | 提示刷新页面后重试
+===END TABLE===
+数据校验与重复提交处理
+服务端独立执行复杂度校验，不依赖前端；初始密码 123456 因不满足复杂度，只能用于首次登录。
+改密成功后 password_changed=1、password_complexity_ok=1，签发新 Token 并把旧 Token 加入短期黑名单。
+client_token 以 (user_id, client_token) 唯一约束缓存 24 小时；同 token 同参数返回首次结果，同 token 异参数返回 40906。
+ JSON 
+// Request
+{"old_password": "123456", "new_password": "Media2026",
+ "confirm_password": "Media2026", "client_token": "c0f...", "mode": "first"}
+// Response
+{"code": 200, "message": "success", "request_id": "a2...",
+ "data": {"password_changed": true, "password_complexity_ok": true,
+          "token": "<new_jwt>"}}
+▍ 5.2.3 找回密码申请（独立入口）   V3.1 优化
+===TABLE 5x2===
+项 | 内容
+方法与路径 | POST /auth/password/forgot
+权限 | 匿名
+幂等 / 重复提交 | 同一学号 10 分钟内最
+分页 | 不适用
+===END TABLE===
+请求字段
+===TABLE 4x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+student_id | string | 是 | ^\d{8,12}$ | 学号
+name | string | 是 | 1—64 字符 | 姓名，供教师核验
+class_name | string | 是 | 1—64 字符 | 班级，供教师核验
+===END TABLE===
+响应 data 字段
+===TABLE 4x3===
+字段 | 类型 | 说明
+request_id | int | 找回申请 ID，供查询进
+status | string | 固定为 pending
+hint | string | 固定文案「申请已提交
+===END TABLE===
+错误码
+===TABLE 3x3===
+code | 触发条件 | 前端处理
+40001 | 学号格式不正确 | 字段级提示
+42901 | 同一学号 10 分钟内超 | 提示「申请过于频繁，
+===END TABLE===
+数据校验与重复提交处理
+无论学号是否存在、身份信息是否匹配，一律返回相同的受理成功响应，防止学号枚举；内部仅在匹配时回填 user_id。
+不引入短信 / 邮件外发通道；由教师在 /admin/reset-requests 人工核验并重置，符合课程规模与隐私最小化要求。
+本接口与 PUT /auth/password 完全独立：无旧密码、无 JWT、不签发 Token。
+ JSON 
+// Request
+{"student_id": "20260001", "name": "张同学", "class_name": "编导2401"}
+// Response（无论是否匹配，响应一致）
+{"code": 200, "message": "success", "request_id": "a3...",
+ "data": {"request_id": 301, "status": "pending",
+          "hint": "申请已提交，请联系任课教师核验"}}
+▍ 5.2.4 其余认证接口
+===TABLE 5x2===
+项 | 内容
+方法与路径 | 见下表（方法 / 路径）
+权限 | 按表
+幂等 / 重复提交 | 按表
+分页 | 按表
+===END TABLE===
+请求字段
+===TABLE 7x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+POST /auth/logout | — | — | 无请求体 | 清除客户端 Token；服务
+GET /auth/me | — | — | 无请求参数 | 返回 profile / role / passwo
+GET /admin/reset-requests | teacher | — | page / page_size / status 过 | 找回申请待办列表
+POST /admin/reset-requests/{id | teacher | approve: bool, handle_note: st | client_token 幂等 | 批准后重置为 123456 并
+POST /admin/users/reset-passwo | teacher | user_id: int, client_token: st | 同上幂等 | 直接重置为 123456，passw
+POST /admin/students/import | teacher | multipart Excel；列 student_ | 逐行去重，幂等导入 | 见 5.9.1
+===END TABLE===
+响应 data 字段
+===TABLE 6x3===
+字段 | 类型 | 说明
+logout → data | null | 无返回数据
+me → data | object | profile / role / password_chan
+reset-requests → data | object | total / page / page_size / ite
+handle / reset-password → da | object | user_id / password_changed=fal
+import → data | object | ok_count / failed[]{row, reaso
+===END TABLE===
+错误码
+===TABLE 5x3===
+code | 触发条件 | 前端处理
+40102 | Token 无效或过期 | 清除登录态并跳登录页
+40301 | 学生访问管理接口 | 提示无操作权限
+40401 | 申请或账号不存在 | 提示内容不存在或已删
+40001 | 导入行学号格式错误 | 在 failed[] 中逐行给出
+===END TABLE===
+数据校验与重复提交处理
+所有管理接口统一要求 role=teacher；V3.0 中「教师 / 超管」「仅超管」的差异表述废止。
+重置密码与找回申请处理均写 operation_log（操作者、目标学号、时间），不记录密码明文。
+5.3 AI 助手接口   V3.1 整改 2
+▍ 5.3.1 发送消息 / 失败重试 / 重新生成
+===TABLE 5x2===
+项 | 内容
+方法与路径 | POST /ai/chat
+权限 | student（本人会话）；
+幂等 / 重复提交 | request_id 幂等：同一 (us
+分页 | 不适用
+===END TABLE===
+请求字段
+===TABLE 6x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+conversation_id | int | 否 | 必须属于当前 user_id， | 不传则自动创建新会话
+message | string | 是 | 1—2000 字，去除首尾空 | 消息正文
+request_id | string(UUIDv4) | 是 | 全局唯一；重试必须复 | 幂等键，同时作为 X-Req
+regenerate | bool | 否 | 默认 false；true 时不新 | 重新生成标记
+client_token | string | 否 | UUIDv4 | 兼容旧客户端的幂等键
+===END TABLE===
+响应 data 字段
+===TABLE 8x3===
+字段 | 类型 | 说明
+conversation_id | int | 会话 ID
+message_id | int | assistant 消息 ID
+request_id | string | 回显幂等键
+reply | string | AI 回复；status=failed/time
+status | string | pending / success / failed
+error_type | string|null | failed 时：timeout / key_inv
+retryable | bool | 是否可凭同一 request_id 
+===END TABLE===
+错误码
+===TABLE 7x3===
+code | 触发条件 | 前端处理
+40007 | 消息超过 2000 字或为空 | 提示字数超限
+40301 | 会话不属于本人 | 提示无权访问
+40104 | 未修改初始密码 | 跳首次改密页
+50201 | AI 服务未配置或 Key 无 | 展示「AI 服务暂不可用
+50202 | AI 服务响应超时 | 展示重试按钮，复用原
+42901 | AI 调用过于频繁 | 提示稍后重试
+===END TABLE===
+数据校验与重复提交处理
+调用前在事务内写 user 消息（status=success）与 assistant 占位消息（status=pending），二者共用 request_id。
+成功：assistant 置 success 并回填 reply；失败/超时：置 failed 并写 error_type，前端展示「重新生成」并复用同一 request_id。V3.0 的「AI 失败不写入任何消息」
+命中幂等时直接返回缓存结果（code=200），不再调用 AIGateway；幂等结果缓存 24 小时。
+失败消息不计入画像有效证据；只有 status=success 的 assistant 消息会触发 should_analyze。
+超时与重试数值沿用 V3.0（模型调用 30 s、前端 40 s、重试 1 次），本版不调整（整改 3 本轮不动）。
+ JSON 
+// Request
+{"conversation_id": 12, "message": "算法推荐机制会给新媒体传播带来什么影响？",
+ "request_id": "9f1c2b7e-...-e2", "regenerate": false}
+// Response（成功）
+{"code": 200, "message": "success", "request_id": "9f1c2b7e-...-e2",
+ "data": {"conversation_id": 12, "message_id": 10232,
+          "request_id": "9f1c2b7e-...-e2",
+          "reply": "算法推荐机制会影响信息分发效率……",
+          "status": "success", "error_type": null, "retryable": false}}
+// Response（失败，消息仍落库）
+{"code": 50202, "message": "AI 服务响应超时，请稍后重试",
+ "request_id": "9f1c2b7e-...-e2",
+ "data": {"conversation_id": 12, "message_id": 10233,
+          "status": "failed", "error_type": "timeout",
+          "reply": null, "retryable": true}}
+▍ 5.3.2 会话管理
+===TABLE 5x2===
+项 | 内容
+方法与路径 | GET / POST / DELETE /ai/conver
+权限 | student（本人）
+幂等 / 重复提交 | POST 新建会话以 client_to
+分页 | GET 列表支持 page / page_s
+===END TABLE===
+请求字段
+===TABLE 5x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+GET /ai/conversations | — | — | page / page_size；按 last_me | 会话列表
+POST /ai/conversations | — | — | title 可选，≤128 字符 | 新建会话
+GET /ai/conversations/{id} | — | — | id 必须属于本人 | 会话消息列表（含 statu
+DELETE /ai/conversations/{id} | — | — | 二次确认；触发删除联 | 删除会话
+===END TABLE===
+响应 data 字段
+===TABLE 4x3===
+字段 | 类型 | 说明
+列表 → data | object | total / page / page_size / ite
+消息列表 → data | object | items[]{message_id, role, cont
+删除 → data | object | purged_task_id：删除联动
+===END TABLE===
+错误码
+===TABLE 4x3===
+code | 触发条件 | 前端处理
+40301 | 访问他人会话 | 提示无权访问
+40401 | 会话不存在或已删除 | 提示内容不存在
+40907 | 删除任务正在执行中 | 提示稍后刷新进度
+===END TABLE===
+数据校验与重复提交处理
+删除会话后同步触发 purge_conversation 异步任务：清理 ai_message、portrait_evidence、portrait_history 快照中的证据摘要、失效文件引用，并重算画像。
+删除接口立即返回任务 ID；前端提示「画像证据可能减少」，任务完成后写 operation_log。
+5.4 画像接口   V3.1 整改 4 / 13
+▍ 5.4.1 画像查询与重分析
+===TABLE 5x2===
+项 | 内容
+方法与路径 | GET /portrait/* , POST /portra
+权限 | student（本人）；teacher 
+幂等 / 重复提交 | POST /portrait/reanalyze 以 c
+分页 | GET history / evidence 支持 
+===END TABLE===
+请求字段
+===TABLE 5x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+GET /portrait/current | — | — | 无参数；忽略前端传入 | 当前版本画像
+GET /portrait/history | — | — | page / page_size；按 version | 版本列表与快照摘要
+GET /portrait/evidence | — | — | page / page_size；可按 dime | 证据列表
+POST /portrait/reanalyze | — | — | client_token 必填；trigger= | 异步触发画像更新
+===END TABLE===
+响应 data 字段
+===TABLE 8x3===
+字段 | 类型 | 说明
+current → version / overall_ | int / string / int / string | 画像版本与整体状态
+current → dimensions | object | 五维 JSON：score / status /
+current → reviewed | bool | 是否经教师复核；false 
+current → rubric_version | string | 本版本使用的评分锚点
+history → items[] | array | version / created_at / change_
+evidence → items[] | array | dimension_key / conversation_i
+reanalyze → task_id / status | int / string | 异步任务 ID 与 pending 
+===END TABLE===
+错误码
+===TABLE 5x3===
+code | 触发条件 | 前端处理
+40301 | 访问未授权学生的画像 | 提示无权访问
+40401 | 画像版本或证据不存在 | 返回空 items
+40907 | 该用户已有分析任务在 | 返回既有 task_id
+50201 | AI 服务不可用（手动触 | 提示稍后重试，不改变
+===END TABLE===
+数据校验与重复提交处理
+score=null 必须原样返回 null，严禁转换为 0；前端按「数据不足」渲染。
+分数由后端按 Skill 中的评分锚点计算，模型输出不含 score；未复核版本对学生标注「待教师复核」。
+history 快照中的证据摘要由删除联动脱敏，sanitized=1 表示已完成清理。
+▍ 5.4.2 画像数据删除联动   V3.1 整改 13
+===TABLE 5x2===
+项 | 内容
+方法与路径 | POST /portrait/purge
+权限 | student（本人申请）；te
+幂等 / 重复提交 | purge_request_id 幂等；重
+分页 | 不适用
+===END TABLE===
+请求字段
+===TABLE 5x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+scope | string | 是 | conversation | all；conversat | 删除范围
+conversation_ids | array[int] | 否 | scope=conversation 时必填 | 待删除会话
+purge_request_id | string | 是 | UUIDv4 | 幂等键
+reason | string | 否 | ≤255 字符 | 申请说明，写入审计
+===END TABLE===
+响应 data 字段
+===TABLE 4x3===
+字段 | 类型 | 说明
+task_id | int | purge_conversation 异步任
+status | string | pending
+affected | object | 预计影响的消息数 / 证
+===END TABLE===
+错误码
+===TABLE 4x3===
+code | 触发条件 | 前端处理
+40009 | scope 与 conversation_ids 不 | 字段级提示
+40301 | 会话不属于本人 | 提示无权操作
+40907 | 已有删除任务执行中 | 返回既有 task_id
+===END TABLE===
+数据校验与重复提交处理
+任务执行顺序：删 ai_message → 删 portrait_evidence → 遍历 portrait_history.snapshot JSON 移除失效证据摘要（脱敏并置 sanitized=1）→ 按剩余证据重算画像 → 生成
+删除后不允许出现「画像里还留着已删对话的证据文字」；重算后证据不足的维度强制 score=null。
+5.5 课程资料与测评接口   V3.1 优化 / 整改 7
+▍ 5.5.1 课程、章节、资料与下载
+===TABLE 5x2===
+项 | 内容
+方法与路径 | GET /courses* , GET /materials
+权限 | student（已发布只读）
+幂等 / 重复提交 | 不适用（只读）
+分页 | GET 列表支持 page / page_s
+===END TABLE===
+请求字段
+===TABLE 7x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+GET /courses | — | — | page / page_size；student 仅 | 课程列表
+GET /courses/{id} | — | — | id 存在且已发布 | 课程详情
+GET /courses/{id}/chapters | — | — | 按 chapter_no 升序 | 章节列表
+GET /materials | — | — | page / page_size；可按 chap | 资料列表
+GET /materials/{id} | — | — | 返回 file_name / size_bytes  | 资料详情
+GET /materials/{id}/download | — | — | JWT 有效 + 文件存在 | 文件流下载（全员权限
+===END TABLE===
+响应 data 字段
+===TABLE 5x3===
+字段 | 类型 | 说明
+课程列表 → items[] | array | course_id / course_name / stat
+课程详情 → data | object | description / teacher / major 
+资料列表 → items[] | array | id / title / published_at / do
+下载 → 响应头 | — | Content-Disposition 携带原
+===END TABLE===
+错误码
+===TABLE 4x3===
+code | 触发条件 | 前端处理
+40102 | Token 无效或过期 | 清除登录态并跳登录页
+40301 | 账号被禁用 | 提示账号已被禁用
+40401 | 文件不存在或已删除 | 提示内容不存在
+===END TABLE===
+数据校验与重复提交处理
+下载为全员权限：只要 JWT 有效、账号未禁用、文件存在且未删除即可下载，不校验「是否本人作品 / 是否本课程学生」。
+禁止通过静态目录直链访问；统一走后端文件流；每次下载写操作日志（user_id / file_id / 时间）。
+小程序端使用 wx.downloadFile，Web 端使用 Blob；两端解析同一 Content-Disposition。
+▍ 5.5.2 测评任务、题目关联与提交
+===TABLE 5x2===
+项 | 内容
+方法与路径 | GET/POST /assessments*
+权限 | student（本人提交）；te
+幂等 / 重复提交 | POST /assessments/{id}/submit 
+分页 | GET 列表支持 page / page_s
+===END TABLE===
+请求字段
+===TABLE 6x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+GET /assessments | — | — | page / page_size；student 仅 | 任务列表（含 submit_stat
+GET /assessments/{id} | — | — | 含 description / file / class | 任务详情
+GET /assessments/{id}/question | — | — | 按 question_order 升序； | 任务题目关联（V3.1 新
+POST /assessments/{id}/submit | — | — | multipart；objective_answers  | 提交作业
+GET /assessments/submissions | — | — | page / page_size；仅本人 | 本人提交记录
+===END TABLE===
+响应 data 字段
+===TABLE 5x3===
+字段 | 类型 | 说明
+任务列表 → items[] | array | id / title / start_at / end_at
+题目关联 → data | object | items[]{question_order, questi
+提交 → data | object | submission_id / submit_count /
+提交记录 → items[] | array | status / submitted_at / score
+===END TABLE===
+错误码
+===TABLE 5x3===
+code | 触发条件 | 前端处理
+40002 | 作业文件类型或大小不 | 提示文件格式或大小不
+40901 | 任务已截止 | 提示任务已截止
+40902 | 超过最大提交次数 | 提示已达上限
+40904 | 重复提交（相同 submit_c | 返回首次提交结果
+===END TABLE===
+数据校验与重复提交处理
+任务题目通过 assessment_question 关联，题目顺序、分值与快照版本由该表提供；题库后续被修改不影响历史任务的组卷内容。
+客观题作答写入 assessment_submission.objective_answers，成绩只能由教师接口写 assessment_grade，AI 无写入路径。
+▍ 5.5.3 总成绩与现有成绩查询   V3.1 优化
+===TABLE 5x2===
+项 | 内容
+方法与路径 | GET /assessments/grades/summar
+权限 | student（本人）；teacher 
+幂等 / 重复提交 | 不适用（只读）
+分页 | 现有成绩明细支持 page 
+===END TABLE===
+请求字段
+===TABLE 3x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+user_id | int | 否 | student 忽略该参数，强 | 查询对象
+include_unpublished | bool | 否 | 默认 false；仅 teacher 可 | 是否纳入未发布成绩（
+===END TABLE===
+响应 data 字段
+===TABLE 6x3===
+字段 | 类型 | 说明
+total_score | decimal|null | 总成绩：已发布测评成
+max_score | decimal | 满分口径（各任务满分
+weighted_rule | string | equal | configured；说明本
+graded_count / total_count | int | 已评定并发布的任务数
+items[] | array | assessment_id / assessment_tit
+===END TABLE===
+错误码
+===TABLE 3x3===
+code | 触发条件 | 前端处理
+40102 | Token 无效或过期 | 跳登录页
+40301 | 查询他人成绩或越权 in | 提示无操作权限
+===END TABLE===
+数据校验与重复提交处理
+仅汇总 assessment_grade.published=1 的记录；互评结果、创作反馈、AI 辅助记录一律不计入，与 HLD 2.3 业务线隔离红线一致。
+权重取 assessment_question.weight（任务级）；为空时按等权处理，并在 weighted_rule 中说明。
+空数据返回 total_score=null 与空 items[]，不返回字符串占位；前端显示「暂无成绩」。
+ JSON 
+// Response
+{"code": 200, "message": "success", "request_id": "b1...",
+ "data": {"total_score": 86.5, "max_score": 100,
+          "weighted_rule": "configured", "graded_count": 3, "total_count": 4,
+          "items": [
+            {"assessment_id": 11, "assessment_title": "第一单元测评",
+             "score": 88, "max_score": 100, "weight": 0.3,
+             "graded_at": "2026-11-08T10:00:00+08:00", "feedback": "论证清晰"},
+            {"assessment_id": 12, "assessment_title": "第二单元测评",
+             "score": 85, "max_score": 100, "weight": 0.3,
+             "graded_at": "2026-11-09T10:00:00+08:00", "feedback": null}
+          ]}}
+▍ 5.5.4 已发布成绩列表（沿用 V3.0）
+===TABLE 5x2===
+项 | 内容
+方法与路径 | GET /assessments/grades
+权限 | student（本人）
+幂等 / 重复提交 | 不适用
+分页 | 支持 page / page_size
+===END TABLE===
+请求字段
+===TABLE 2x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+page / page_size | int | 否 | 默认 1 / 20，上限 100 | 分页参数
+===END TABLE===
+响应 data 字段
+===TABLE 2x3===
+字段 | 类型 | 说明
+items[] | array | score / feedback / graded_at /
+===END TABLE===
+错误码
+===TABLE 2x3===
+code | 触发条件 | 前端处理
+40102 | Token 无效或过期 | 跳登录页
+===END TABLE===
+数据校验与重复提交处理
+仅返回 published=1 的成绩；该接口保留供旧客户端使用，新页面统一走 /assessments/grades/summary。
+5.6 实训创作接口   V3.1 优化 / 整改 9
+▍ 5.6.1 草稿实时保存   V3.1 优化
+===TABLE 5x2===
+项 | 内容
+方法与路径 | PUT /creations/works/{id}/draf
+权限 | student（本人作品）；te
+幂等 / 重复提交 | client_version 乐观锁；相
+分页 | 不适用
+===END TABLE===
+请求字段
+===TABLE 5x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+content | string | 否 | 正文纯文本 ≤ 2000 字 | 草稿正文；图片与附件
+file_ids | array[int] | 否 | 最多 5 个；每个须为本 | 附件引用列表
+client_version | int | 是 | ≥1；须等于服务端当 | 乐观锁版本号
+saved_from | string | 否 | debounce | blur | unload | int | 保存触发来源，用于统
+===END TABLE===
+响应 data 字段
+===TABLE 5x3===
+字段 | 类型 | 说明
+draft_id | int | 草稿快照 ID
+client_version | int | 服务端确认后的版本号
+text_length | int | 服务端重算的正文字符
+saved_at | string | 服务端保存时间（ISO 86
+===END TABLE===
+错误码
+===TABLE 6x3===
+code | 触发条件 | 前端处理
+40002 | 附件数量超限 / 文件类 | 提示文件不符合要求
+40007 | 正文超过 2000 字 | 提示「正文最多 2000 字
+40301 | 非本人作品 | 提示无权操作
+40901 | 任务已截止 | 置灰编辑区
+40905 | client_version 冲突（存在 | 弹出「用本地覆盖 / 用
+===END TABLE===
+数据校验与重复提交处理
+2000 字限制只管控正文纯文本，不管控图片与附件上传：附件按 FileService 的扩展名白名单、MIME、单文件 50 MB、最多 5 个独立校验，分别返回 40002。
+服务端重新计算 text_length，不信任前端计数；超限时拒绝整次保存，不落部分内容。
+保存成功后同步更新 creation_work.latest_draft_id；本地缓存由小程序 creation_draft 兜底，网络失败静默重试 2 次。
+教师端创作任务说明、课程资料说明的草稿走同构接口，biz_type 区分，复用 draft_snapshot 表。
+ JSON 
+// Request
+{"content": "……（正文）", "file_ids": [901, 902],
+ "client_version": 7, "saved_from": "debounce"}
+// Response
+{"code": 200, "message": "success", "request_id": "c1...",
+ "data": {"draft_id": 5501, "client_version": 7,
+          "text_length": 1732, "saved_at": "2026-11-10T15:31:02+08:00"}}
+▍ 5.6.2 草稿恢复
+===TABLE 5x2===
+项 | 内容
+方法与路径 | GET /creations/works/{id}/draf
+权限 | student（本人）
+幂等 / 重复提交 | 不适用（只读）
+分页 | 不适用
+===END TABLE===
+请求字段
+===TABLE 2x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+id（路径） | int | 是 | 作品 ID，须属于本人 | 待恢复草稿所属作品
+===END TABLE===
+响应 data 字段
+===TABLE 5x3===
+字段 | 类型 | 说明
+draft_id / client_version | int | 草稿 ID 与当前版本号
+content / file_ids | string / array | 草稿正文与附件引用
+text_length / saved_at | int / string | 字符数与服务端保存时
+has_local_conflict | bool | 是否存在本地未上传副
+===END TABLE===
+错误码
+===TABLE 3x3===
+code | 触发条件 | 前端处理
+40301 | 非本人作品 | 提示无权操作
+40401 | 无草稿记录 | 返回 data=null，前端不
+===END TABLE===
+数据校验与重复提交处理
+前端进入编辑页时先调用本接口；若 saved_at 晚于本地缓存时间，提示「检测到 HH:MM 的未提交草稿，是否恢复」。
+恢复草稿不修改 client_version，用户继续编辑时以返回值 +1 提交。
+▍ 5.6.3 提交作品（生成版本）   V3.1 整改 9
+===TABLE 5x2===
+项 | 内容
+方法与路径 | POST /creations/works/{id}/sub
+权限 | student（本人作品）；
+幂等 / 重复提交 | client_version 幂等：同一
+分页 | 不适用
+===END TABLE===
+请求字段
+===TABLE 6x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+title | string | 是 | 1—128 字符 | 作品标题
+content | string | 否 | 正文纯文本 ≤ 2000 字 | 文本作品或创作说明
+file_id | int | 否 | 已上传附件 ID，须通过 | 附件
+ai_declared | bool | 是 | 必须显式提交 true / fals | AI 参与声明
+client_version | int | 是 | 与草稿版本一致，用于 | 客户端版本
+===END TABLE===
+响应 data 字段
+===TABLE 6x3===
+字段 | 类型 | 说明
+work_id / version_no | int | 作品 ID 与新生成的版
+version_id | int | creation_work_version 主键
+submitted_at | string | 提交时间
+status | string | submitted
+submit_count | int | 累计提交次数
+===END TABLE===
+错误码
+===TABLE 7x3===
+code | 触发条件 | 前端处理
+40002 | 文件类型 / 大小不合规 | 提示文件格式或大小不
+40007 | 正文超过 2000 字 | 提示字数超限
+40301 | 非本人作品 | 提示无权操作
+40901 | 任务已截止 | 提示任务已截止，无法
+40902 | 超过最大提交次数 | 提示已达到最大提交次
+40905 | client_version 冲突 | 提示刷新草稿后重试
+===END TABLE===
+数据校验与重复提交处理
+事务内生成 creation_work_version 不可变快照（content / file_id / ai_declared / submitted_at / content_hash），并推进 creation_work.current_version_id。
+版本表只允许 INSERT，禁止 UPDATE 内容字段；重新提交生成新版本，历史版本不被覆盖。
+peer_review_assignment 与 teacher_feedback 绑定 work_version_id，历史评分始终可回溯到当时的作品内容。
+全程不调用大模型；AI 服务不可用时提交仍可正常完成。
+ JSON 
+// Request
+{"title": "算法推荐与信息茧房", "content": "……",
+ "file_id": 901, "ai_declared": true, "client_version": 8}
+// Response
+{"code": 200, "message": "success", "request_id": "c2...",
+ "data": {"work_id": 331, "version_no": 2, "version_id": 774,
+          "submitted_at": "2026-11-10T16:02:11+08:00",
+          "status": "submitted", "submit_count": 2}}
+▍ 5.6.4 作品版本历史
+===TABLE 5x2===
+项 | 内容
+方法与路径 | GET /creations/works/{id}/vers
+权限 | student（本人）；teacher 
+幂等 / 重复提交 | 不适用（只读）
+分页 | 支持 page / page_size（默
+===END TABLE===
+请求字段
+===TABLE 2x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+id（路径） | int | 是 | 作品 ID | 待查询作品
+===END TABLE===
+响应 data 字段
+===TABLE 3x3===
+字段 | 类型 | 说明
+items[] | array | version_no / title / content /
+current_version_no | int | 当前生效版本号
+===END TABLE===
+错误码
+===TABLE 3x3===
+code | 触发条件 | 前端处理
+40301 | 无权查看该作品 | 提示无操作权限
+40401 | 作品不存在 | 返回空 items[]
+===END TABLE===
+数据校验与重复提交处理
+按 version_no DESC 返回；教师反馈与互评记录携带 work_version_no，便于对照当时内容。
+学生仅可查看本人的全部版本；匿名互评场景下的评阅人看到的是指定版本的内容，不返回版本历史。
+▍ 5.6.5 其余创作接口
+===TABLE 5x2===
+项 | 内容
+方法与路径 | GET/POST/PUT /creations/*
+权限 | student（本人）；teacher
+幂等 / 重复提交 | POST /creations/works 以 clie
+分页 | GET 列表支持 page / page_s
+===END TABLE===
+请求字段
+===TABLE 7x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+GET /creations/tasks | — | — | student 仅返回已发布且 | 本人可见创作任务列表
+GET /creations/tasks/{id} | — | — | 含 allowed_formats / max_file | 任务详情与要求
+POST /creations/works | — | — | task_id 必填；client_token  | 新建 / 保存草稿（初始
+PUT /creations/works/{id} | — | — | 仅 draft / returned 状态可 | 修改草稿或退回作品
+POST /creations/ai-assist | — | — | 受任务开关与 AI 状态 | AI 辅助建议（不返回完
+GET /creations/works/mine | — | — | page / page_size；仅本人 | 本人作品与教师反馈
+===END TABLE===
+响应 data 字段
+===TABLE 4x3===
+字段 | 类型 | 说明
+任务详情 → data | object | title / requirement / start_at
+作品列表 → items[] | array | work_id / title / status / cur
+ai-assist → data | object | suggestion / assist_type / rem
+===END TABLE===
+错误码
+===TABLE 5x3===
+code | 触发条件 | 前端处理
+40002 | 附件不符合任务配置 | 提示文件格式或大小不
+40301 | 非本人作品 | 提示无权操作
+40901 | 任务已截止 | 提示任务已截止
+50201 | AI 服务不可用（ai-assist | 求助按钮置灰
+===END TABLE===
+数据校验与重复提交处理
+AI 辅助仅在 ai_assist_enabled=true 且 AI 状态可用时开放；只返回建议，记录 assist_type 与次数，不构成作品内容。
+所有「本人」接口强制以 JWT user_id 过滤，忽略前端传入的用户标识。
+5.7 作品互评接口   V3.1 整改 8
+▍ 5.7.1 提交评分
+===TABLE 5x2===
+项 | 内容
+方法与路径 | POST /reviews/assignments/{id}
+权限 | student（本人分配）
+幂等 / 重复提交 | assignment_id 唯一约束 + c
+分页 | 不适用
+===END TABLE===
+请求字段
+===TABLE 5x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+scores | object | 是 | 维度键 → 1—5 整数； | 各维度分值
+comment | string | 是 | ≥ comment_min_length（默 | 文字评语
+anonymous | bool | — | 由任务决定，不接受前 | 匿名标记
+client_token | string | 是 | UUIDv4 | 防重复提交
+===END TABLE===
+响应 data 字段
+===TABLE 4x3===
+字段 | 类型 | 说明
+score_id | int | 评分记录 ID
+weighted_avg | decimal|null | 按任务权重计算的参考
+status | string | completed
+===END TABLE===
+错误码
+===TABLE 6x3===
+code | 触发条件 | 前端处理
+40003 | 分值越界或维度缺失 | 提示请完成所有维度评
+40004 | 评语字数不足 | 提示评语至少需要 15 
+40301 | 非本人分配 | 提示无操作权限
+40903 | 互评已截止 | 提示互评已截止
+40904 | 重复评分 | 提示请勿重复提交评分
+===END TABLE===
+数据校验与重复提交处理
+事务写入 peer_review_score；assignment.status 置 completed；以 UK(assignment_id) 保证一条分配一条评分。
+匿名模式下 peer_review_score 不记录 reviewer_id；评阅人身份仅存在于 peer_review_assignment，且不对学生接口返回。
+weighted_avg 仅作参考，最终成绩由教师评定，不计入画像。
+▍ 5.7.2 发起与处理申诉   V3.1 整改 8
+===TABLE 5x2===
+项 | 内容
+方法与路径 | POST /reviews/appeals , POST /
+权限 | student（发起本人被评
+幂等 / 重复提交 | 发起以 (score_id, appellant
+分页 | GET /reviews/appeals 与后台
+===END TABLE===
+请求字段
+===TABLE 6x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+POST /reviews/appeals → scor | int | 是 | 评分须针对本人作品且 | 被申诉评分
+POST /reviews/appeals → appe | string | 是 | 1—512 字符 | 申诉理由
+GET /reviews/appeals | — | — | 仅本人；按 created_at DES | 我的申诉与处理进度
+POST /admin/reviews/appeals/{i | string | 是 | accepted | rejected | 处理结论
+POST /admin/reviews/appeals/{i | string | 是 | 1—512 字符 | 教师处理意见
+===END TABLE===
+响应 data 字段
+===TABLE 3x3===
+字段 | 类型 | 说明
+appeal | object | id / score_id / appeal_reason 
+列表 → items[] | array | 同上字段的子集
+===END TABLE===
+错误码
+===TABLE 5x3===
+code | 触发条件 | 前端处理
+40010 | 申诉理由为空或超长 | 字段级提示
+40301 | 对他人评分发起申诉 /  | 提示无操作权限
+40908 | 同一评分重复申诉 | 返回既有申诉记录
+40401 | 评分或申诉不存在 | 提示内容不存在
+===END TABLE===
+数据校验与重复提交处理
+申诉写入独立 peer_review_appeal 表，V3.0 中 peer_review_score.appeal_status 仅作冗余展示字段。
+教师处理后回写 status、handle_comment、handled_by、handled_at；学生可查看处理进度与意见。
+匿名模式下响应体中不得出现评阅人身份字段。
+ JSON 
+// POST /reviews/appeals  Request
+{"score_id": 8821, "appeal_reason": "评语与作品内容不符，且存在人身化表述"}
+// Response
+{"code": 200, "message": "success", "request_id": "d1...",
+ "data": {"appeal": {"id": 451, "score_id": 8821, "status": "pending",
+                     "handle_comment": null, "handled_at": null,
+                     "created_at": "2026-11-10T17:00:00+08:00"}}}
+▍ 5.7.3 其余互评接口
+===TABLE 5x2===
+项 | 内容
+方法与路径 | GET /reviews/* , POST /admin/r
+权限 | student（本人任务）；te
+幂等 / 重复提交 | 见各接口
+分页 | GET 列表支持 page / page_s
+===END TABLE===
+请求字段
+===TABLE 8x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+GET /reviews/tasks | student | — | 含完成进度 completed / re | 本人互评任务列表
+GET /reviews/assignments | student | — | 匿名模式不返回作者字 | 待评作品清单
+GET /reviews/assignments/{id} | student | — | 服务端裁剪作者信息； | 待评作品详情
+GET /reviews/results/mine | student | — | 仅 published=true 可见 | 本人作品互评汇总
+POST /admin/reviews | teacher | — | 规则配置；发布时异步 | 创建互评任务
+GET /admin/reviews/{id}/statis | teacher | — | 统计结果按 work_id 稳定 | 维度均分、完成率、被
+POST /admin/reviews/{id}/publi | teacher | — | client_token 幂等 | 结果发布
+===END TABLE===
+响应 data 字段
+===TABLE 4x3===
+字段 | 类型 | 说明
+assignments → items[] | array | assignment_id / work_title / w
+results/mine → data | object | dimension_avg / weighted_avg /
+statistics → data | object | items[]{work_id, dimension_avg
+===END TABLE===
+错误码
+===TABLE 4x3===
+code | 触发条件 | 前端处理
+40301 | 非本人分配 / 学生访问 | 提示无操作权限
+40401 | 任务或分配不存在 | 提示内容不存在
+40903 | 互评已截止 | 提示互评已截止
+===END TABLE===
+数据校验与重复提交处理
+匿名裁剪在服务端 DTO 层完成：移除 student_id、name、avatar_url、class_name，且响应体不含 assignment.reviewer_id。
+统计接口的实现见 6.6：查询结果先按 work_id 排序并物化为列表后再分组，避免迭代器被消费导致 review_count 错误。
+5.8 文件接口   V3.1 整改 11
+▍ 5.8.1 上传与下载
+===TABLE 5x2===
+项 | 内容
+方法与路径 | POST /files/upload , GET /file
+权限 | 上传：student（本人任
+幂等 / 重复提交 | 上传以 client_token 幂等
+分页 | 不适用
+===END TABLE===
+请求字段
+===TABLE 6x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+file | file | 是 | multipart；扩展名白名单 | 文件本体
+biz_type | string | 是 | material | assessment | creati | 业务类型
+biz_ref_type | string | 是 | course_material | assessment | | 关联对象类型
+biz_ref_id | int | 是 | 须指向存在且当前用户 | 关联对象 ID
+client_token | string | 否 | UUIDv4 | 上传幂等键
+===END TABLE===
+响应 data 字段
+===TABLE 4x3===
+字段 | 类型 | 说明
+上传 → file_id | int | 文件元数据 ID
+上传 → data | object | file_id / original_name / size
+下载 → 响应头 | — | Content-Type 按 mime_type；C
+===END TABLE===
+错误码
+===TABLE 5x3===
+code | 触发条件 | 前端处理
+40002 | 扩展名不允许 / MIME 不 | 提示文件格式或大小不
+40102 | Token 无效或过期 | 跳登录页
+40301 | 账号被禁用；或上传关 | 提示无操作权限
+40401 | 文件不存在或已删除 | 提示内容不存在
+===END TABLE===
+数据校验与重复提交处理
+下载为全员权限：仅校验 JWT 有效、账号未禁用、文件存在且未删除，不做「是否本人作品 / 是否本课程学生」的归属判断。V3.0 6.7 按 biz_type 分别鉴权
+上传仍需校验业务对象归属（防止往他人作品挂文件）；biz_ref_type / biz_ref_id 写入 file_meta，用于删除联动与审计，不作为下载门槛。
+文件重命名后存储，禁止原始文件名直出目录；uploads 目录不通过 Nginx 静态路径暴露，下载统一经后端文件流。
+小程序端 wx.uploadFile / wx.downloadFile；Web 端 FormData / Blob；两端字段与错误码一致。
+5.9 管理后台接口   V3.1 整改 12
+===TABLE 10x4===
+分组 | 主要接口 | 权限 | 关键约定
+仪表盘 | GET /admin/dashboard | teacher | 学生数、账号数、AI 状
+学生 | GET/POST/PUT/DELETE /admin/stu | teacher | 批量导入自动置 123456
+找回申请 | GET /admin/reset-requests、PO | teacher | 人工核验后重置；统一
+课程资料 | GET/POST /admin/courses、POST | teacher | 人工维护；草稿实时保
+测评与题库 | POST /admin/assessments、/upl | teacher | 题目人工录入；任务题
+创作管理 | GET/POST /admin/creations、GE | teacher | 作品按版本查看与反馈
+互评管理 | POST /admin/reviews、GET /{id | teacher | 规则、统计、发布、仲
+对话画像 | GET /admin/conversations、/ad | teacher | 按课程授权过滤；支持
+系统设置 | POST /admin/ai/apikey、GET /a | teacher | API Key、Skill 评分锚点
+===END TABLE===
+【V3.1 整改 12】 V3.0 中「仅超管」「教师 / 超管」「教师 / 管理员」等不一致表述统一为单一 teacher 角色；所有后台接口权限列均为 teacher，学生 Token 一
+▍ 5.9.1 学号批量导入
+===TABLE 5x2===
+项 | 内容
+方法与路径 | POST /admin/students/import
+权限 | teacher
+幂等 / 重复提交 | 以文件 SHA-256 + 操作者
+分页 | 不适用
+===END TABLE===
+请求字段
+===TABLE 3x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+file | file | 是 | multipart Excel；列 student_ | 账号清单
+client_token | string | 是 | UUIDv4 | 幂等键
+===END TABLE===
+响应 data 字段
+===TABLE 3x3===
+字段 | 类型 | 说明
+ok_count / failed[] | int / array | 成功数 / 失败行{row, stu
+export_url | string | 账号分配清单下载链接
+===END TABLE===
+错误码
+===TABLE 5x3===
+code | 触发条件 | 前端处理
+40001 | 行内学号格式错误 | 在该行 failed[] 给出原
+40002 | 文件类型或大小不合规 | 提示文件格式不符合要
+40301 | 非 teacher 角色 | 提示无操作权限
+40909 | 同一文件重复导入 | 返回首次导入结果
+===END TABLE===
+数据校验与重复提交处理
+逐行校验学号格式与库内重复；写入时 password_hash 统一为 123456 的哈希，password_changed=0、password_complexity_ok=0。
+导入在同一事务内批量提交；单行失败只记入 failed[]，不回滚整批。
+▍ 5.9.2 API Key 配置与任务监控
+===TABLE 5x2===
+项 | 内容
+方法与路径 | POST /admin/ai/apikey , GET/PO
+权限 | teacher
+幂等 / 重复提交 | 均以 client_token 幂等
+分页 | 任务列表支持 page / page
+===END TABLE===
+请求字段
+===TABLE 5x5===
+字段 | 类型 | 必填 | 校验规则 | 说明
+POST /admin/ai/apikey → api_ | string | 是 | 非空；立即加密，不进 | 大模型服务密钥
+POST /admin/ai/apikey → base | string | 否 | URL 格式校验 | 服务地址与模型名称
+GET /admin/tasks | — | — | page / page_size；可按 stat | 异步任务列表
+POST /admin/tasks/{id}/retry | — | — | 仅 status=dead 可重试 | 人工重试失败任务
+===END TABLE===
+响应 data 字段
+===TABLE 4x3===
+字段 | 类型 | 说明
+apikey → data | object | test_result / status（active 
+tasks → items[] | array | id / task_type / status / retr
+retry → data | object | task_id / status=pending
+===END TABLE===
+错误码
+===TABLE 4x3===
+code | 触发条件 | 前端处理
+40011 | Key 为空或地址格式错 | 字段级提示
+40301 | 非 teacher 角色 | 提示无操作权限
+40910 | 任务非 dead 状态不可重 | 返回当前任务状态
+===END TABLE===
+数据校验与重复提交处理
+加密存储 → 连接测试 → 成功置 status=active，失败置 error 且不启用；前端仅显示后四位掩码。
+任务监控供运维排查画像不更新、互评分配失败、删除联动卡住等问题；last_error 已脱敏。
+5.10 接口权限矩阵   V3.1 整改 12
+===TABLE 14x3===
+接口组 | student | teacher
+/auth/login、/auth/password/f | 匿名 | 匿名
+/auth/me、/auth/password、/a | 本人（白名单） | 本人（白名单）
+/ai/* | 本人 | —
+/portrait/* | 本人 | 其授课课程下学生
+/courses /materials /assessmen | 已发布只读 / 本人提交 | —
+/assessments/grades/summary | 本人 | 其授课课程下学生（含
+/creations（学生侧） | 本人 | —
+/reviews（学生侧） | 本人任务 | —
+/files/upload | 本人业务对象 | 维护
+/files/{id}/download | 已登录即可 | 已登录即可
+/admin/students、/reset-reque | — | 全部
+/admin/creations /reviews /con | — | 其授课课程下数据 / 规
+/admin/ai /skill /tasks | — | 全部
+===END TABLE===
+唯一口径  本矩阵是全系统权限的唯一定义；V3.0 中 2.5、2.6、5.2.2、5.10 四处权限表述不一致处以本表为准。
+5.11 OpenAPI 与联调约定   V3.1 整改 14
+本章字段表直接映射为 Pydantic schema，由 FastAPI 自动生成 OpenAPI 3.1 文档。以下为联调约定与一份可直接使用的 OpenAPI 片段示例。
+===TABLE 11x2===
+约定项 | 规则
+文档地址 | GET /api/v1/openapi.json；开
+schema 来源 | 每个接口的请求 / 响应
+字段一致性 | Pydantic 字段名、类型、
+错误码 | 统一响应体 code / message
+分页 | 所有列表接口复用 PageP
+幂等 | 写接口在 OpenAPI 中声明
+鉴权 | OpenAPI securitySchemes 声明
+版本 | URL 前缀 /api/v1 不变；V3
+联调顺序 | 认证 → 首次改密 → 
+验收方式 | 前后端以本章字段表 + 
+===END TABLE===
+ YAML 
+openapi: 3.1.0
+info: {title: 小新平台 API, version: "3.1.0"}
+paths:
+  /api/v1/ai/chat:
+    post:
+      summary: 发送消息 / 失败重试 / 重新生成
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: header, name: X-Request-Id, required: true,
+           schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ChatRequest"}
+      responses:
+        "200":
+          description: 业务成败由响应体 code 判定
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiEnvelopeChatReply"}
+              examples:
+                success: {value: {code: 200, message: success,
+                          request_id: "9f1c...e2",
+                          data: {conversation_id: 12, message_id: 10232,
+                                 status: success, reply: "……"}}}
+                failed:  {value: {code: 50202, message: "AI 服务响应超时",
+                          request_id: "9f1c...e2",
+                          data: {status: failed, error_type: timeout,
+                                 reply: null, retryable: true}}}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    ChatRequest:
+      type: object
+      required: [message, request_id]
+      properties:
+        conversation_id: {type: integer, format: int64, nullable: true}
+        message: {type: string, minLength: 1, maxLength: 2000}
+        request_id: {type: string, format: uuid}
+        regenerate: {type: boolean, default: false}
+        client_token: {type: string, format: uuid, nullable: true}
+    PageParams:
+      type: object
+      properties:
+        page: {type: integer, minimum: 1, default: 1}
+        page_size: {type: integer, minimum: 1, maximum: 100, default: 20}
+【V3.1 整改 14】 第五章由约 7 页扩写为逐接口合同：每个接口含 9 类要素（路径、权限、幂等、分页、请求字段、响应字段、错误码、校验与重复提交
+  第六章　关键流程详细设计  
+6.1 登录与密码状态机   V3.1 优化
+ PYTHON 
+PASSWORD_RE = re.compile(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d!@#$%^&*_\-]{8,20}$")
+def login(student_id, password):
+    if not re.fullmatch(r"\d{8,12}", student_id):
+        raise BizError(40001, "学号格式不正确")
+    user = db.query(User).filter_by(student_id=student_id).first()
+    if not user or not bcrypt.checkpw(password, user.password_hash):
+        raise BizError(40101, "学号或密码错误")
+    if user.status == 0:
+        raise BizError(40103, "账号已被禁用，请联系教师")
+    token = jwt.encode({"user_id": user.id, "role": "student",
+                        "student_id": user.student_id,
+                        "password_changed": user.password_changed}, exp=7*24*3600)
+    return {"token": token, "password_changed": user.password_changed}
+def change_password(user_id, old_pwd, new_pwd, confirm, client_token):
+    if cached := idempotency.get(user_id, client_token):
+        return cached                                   # 幂等返回
+    user = db.get(User, user_id)
+    if not bcrypt.checkpw(old_pwd, user.password_hash):
+        raise BizError(40101, "原密码不正确")
+    if new_pwd != confirm:
+        raise BizError(40008, "两次输入的密码不一致")
+    if not PASSWORD_RE.fullmatch(new_pwd) or new_pwd in (old_pwd, "123456"):
+        raise BizError(40006, "密码需为 8—20 位且同时包含字母和数字")
+    with transaction():
+        user.password_hash = bcrypt.hashpw(new_pwd, bcrypt.gensalt(rounds=12))
+        user.password_changed = 1
+        user.password_complexity_ok = 1
+        revoke_old_tokens(user_id)
+    result = {"token": issue_token(user), "password_changed": True,
+              "password_complexity_ok": True}
+    idempotency.set(user_id, client_token, result, ttl=86400)
+    return result
+def require_password_changed(user, path):
+    whitelist = ("/auth/me", "/auth/password", "/auth/logout")
+    if user.password_changed == 0 and path not in whitelist:
+        raise BizError(40104, "请先修改初始密码")
+===TABLE 5x3===
+状态 | 含义 | 触发转换
+initial | 初始密码 123456，password | 账号创建 / 批量导入 / 
+active | 已改为满足复杂度的密 | PUT /auth/password 成功
+disabled | 禁用，status=0；登录被 | 后台停用
+initial → active | 唯一合法出口：首次强 | 前端不可跳过 + 服务端
+===END TABLE===
+【V3.1 优化 · 账号密码】 V3.0 只有前端引导，用户可绕过。本版增加服务端白名单拦截与复杂度校验，形成闭环；找回密码与修改密码两条路径在状态
+6.2 AI 对话调用链与消息状态机   V3.1 整改 2
+ PYTHON 
+def send_message(user_id, conversation_id, content, request_id, regenerate=False):
+    # 1) 幂等检查：重试 / 网络重发直接返回首次结果
+    if cached := idempotency.get(user_id, request_id):
+        return cached
+    conv = get_or_create_conversation(user_id, conversation_id)
+    with transaction():
+        # 2) 调用前落库：user 消息 + assistant 占位（pending）
+        if not regenerate:
+            user_msg = save_message(conv.id, "user", content,
+                                    request_id=request_id, status="success")
+        assistant_msg = save_message(conv.id, "assistant", None,
+                                     request_id=request_id, status="pending")
+    context = build_context(conv.id, max_rounds=10, token_budget=3000)
+    skill  = SkillService.current()
+    config = AIConfigService.active_config()
+    try:
+        if not config:
+            raise BizError(50201, "AI 服务暂不可用，请稍后重试")
+        reply = AIGateway.chat(messages=context, skill=skill,
+                               config=config, timeout=30, retry=1)   # 参数沿用 V3.0
+        validate_output(reply)                    # 结构 / 敏感词 / 长度
+        with transaction():
+            assistant_msg.content = reply
+            assistant_msg.status  = "success"
+    except BizError as e:
+        with transaction():
+            assistant_msg.status     = "failed"
+            assistant_msg.error_type = map_error_type(e.code)   # timeout / key_invalid ...
+        log_ai_call(request_id, "failed", e.code)
+        return ChatReply(status="failed", error_type=..., retryable=True,
+                         request_id=request_id)
+    # 3) 成功：仅 success 的 assistant 消息参与画像触发
+    if PortraitService.should_analyze(conv.id):
+        TaskService.enqueue("portrait_analyze",
+                            {"user_id": user_id, "conversation_id": conv.id},
+                            idem_key=f"portrait:{user_msg.id}")
+    result = ChatReply(status="success", reply=reply, request_id=request_id)
+    idempotency.set(user_id, request_id, result, ttl=86400)
+    return result
+===TABLE 7x2===
+环节 | 设计要点
+幂等 | (user_id, request_id) 唯一
+消息状态 | pending → success（回填 r
+失败语义 | 总体设计 8.2 与详细设
+上下文裁剪 | 按 max_rounds 与 token_budge
+超时重试 | 30 秒超时、仅幂等对话
+画像解耦 | 分析任务入 async_task 由
+===END TABLE===
+【V3.1 整改 2】 统一消息状态机制与请求唯一 ID，消除 V3.0 中总体设计与详细设计的矛盾；失败时保留可重试的 failed 消息，而非「不写入任何消息」。
+6.3 画像分析与评分计算   V3.1 整改 4
+ PYTHON 
+def analyze_portrait(user_id, conversation_ids):
+    rubric = SkillService.scoring_rubric()          # 教师定义的评分锚点
+    draft  = AIGateway.extract_evidence(conversation_ids, rubric)
+    # 硬校验 1：模型输出不得包含 score / confidence
+    if any("score" in dim or "confidence" in dim
+           for dim in draft["dimensions"].values()):
+        reject(draft); return                       # 即使 Skill 被忽略也不接受模型给分
+    for key, dim in draft["dimensions"].items():
+        if key not in VALID_DIMENSIONS:
+            reject(draft); return
+        for ev in dim["evidence"]:
+            if not message_exists(ev["message_id"]):
+                reject(draft); return               # 证据必须真实可追溯
+            if ev.get("anchor_level") not in rubric.levels(key):
+                reject(draft); return
+        if has_forbidden_inference(dim):            # 性格 / 心理 / 立场
+            reject(draft); return
+    scored = PortraitService.compute_scores(draft, rubric)
+    # 硬校验 2：证据不足强制 score=null
+    for key, dim in scored["dimensions"].items():
+        if len(dim["evidence"]) < rubric.min_evidence:
+            dim["score"] = None
+            dim["status"] = "insufficient_evidence"
+            dim["confidence"] = 0.0
+    with transaction():
+        save_evidence(scored)
+        version = save_portrait_version(user_id, scored,
+                                        rubric_version=rubric.version,
+                                        reviewed_by=None)   # 待教师复核
+        save_history_snapshot(user_id, version, sanitized=0)
+    return version
+===TABLE 5x2===
+触发条件 | 说明
+累计有效对话 | should_analyze 判定有效分
+教师手动触发 | POST /portrait/reanalyze 或
+不触发 | 聊天次数、文字长度、
+不参与 | failed 状态的 AI 消息、
+===END TABLE===
+【V3.1 整改 4】 评分逻辑补齐：评分依据 / 锚点 / 计算规则由教师写进 Skill 约束模型；模型只提证据与命中档位；后端按确定性规则算分与置信度；证
+6.4 草稿实时保存与作品版本   V3.1 优化 / 整改 9
+ PYTHON 
+def autosave(editor_id, biz_type, biz_id, content, file_ids, client_version):
+    text_length = len(content.strip()) if content else 0
+    if text_length > 2000:
+        raise BizError(40007, "正文最多 2000 字")
+    if len(file_ids) > 5:
+        raise BizError(40002, "附件数量超出上限")          # 附件与字数互不耦合
+    row = db.get_current_draft(biz_type, biz_id, editor_id)
+    if row and client_version != row.client_version + 1:
+        raise BizError(40905, "草稿版本冲突，请刷新后重试")
+    snapshot = save_draft_snapshot(...)
+    update_work_pointer(biz_id, latest_draft_id=snapshot.id)
+    return {"draft_id": snapshot.id, "client_version": client_version,
+            "text_length": text_length, "saved_at": now()}
+def submit_work(user_id, work_id, payload):
+    work = get_work(work_id)
+    if work.user_id != user_id:            raise BizError(40301, "无权操作")
+    if now() > work.task.end_at:           raise BizError(40901, "任务已截止")
+    if work.submit_count >= work.task.max_submit_count:
+                                           raise BizError(40902, "超过最大提交次数")
+    if payload.content and len(payload.content.strip()) > 2000:
+        raise BizError(40007, "正文最多 2000 字")
+    if payload.file_id: FileService.validate(payload.file_id, work.task)
+    with transaction():
+        # 生成不可变版本，不覆盖历史
+        version = insert_work_version(
+            work_id=work.id,
+            version_no=work.submit_count + 1,
+            title=payload.title, content=payload.content,
+            file_id=payload.file_id, ai_declared=payload.ai_declared,
+            content_hash=sha256(payload.content or "", payload.file_id),
+            submitted_at=now())
+        work.current_version_id = version.id
+        work.title = payload.title
+        work.status = "submitted"
+        work.submit_count += 1
+        save_ai_assist_log_if_any(version.id, user_id)
+    return version
+===TABLE 6x4===
+当前状态 | 事件 | 目标状态 | 副作用
+draft | 提交 | submitted | 生成 version_no=1 的不可
+submitted | 教师退回 | returned | 写 teacher_feedback，绑定
+returned | 重新提交（未超次数） | submitted | 生成新版本，旧版本与
+draft / returned | 到达截止时间 | closed | 编辑区只读
+任意 | 编辑中防抖 / 失焦 / 退 | 状态不变 | 写 draft_snapshot，不产生
+===END TABLE===
+【V3.1 整改 9】 V3.0 的 submit_work 直接改写 work.content / work.file_id / work.ai_declared，重新提交会覆盖历史。本版改为「聚合根 + 不可变版本」，历史评分与反
+6.5 互评分配算法   本轮不调整（整改 5）
+本节沿用 V3.0 6.5 原文设计：按每人评阅份数分配，再用 ensure_min_reviews_per_work 二次补齐保证作品被评次数，排除自评，唯一约束防重复分配。经确认整
+ PYTHON 
+def generate_assignments(task):
+    works = published_works(task.creation_task_id)
+    students = [w.user_id for w in works]
+    if len(works) < 2:
+        raise BizError(40005, "可互评作品数量不足")
+    pool = defaultdict(list)
+    for s in students:
+        candidates = [w for w in works if w.user_id != s]      # 排除自评
+        if task.assign_mode == "class":
+            candidates = same_class_first(candidates, s)
+        shuffle(candidates)
+        candidates.sort(key=lambda w: assigned_count(w.id))
+        pool[s] = candidates[:task.reviews_per_student]
+    for s, ws in pool.items():
+        for w in ws:
+            insert_assignment(task.id, s, w.id)
+    ensure_min_reviews_per_work(task, works)                    # 补齐被评次数
+6.6 互评统计与匿名化   V3.1 整改 6
+ PYTHON 
+def statistics(task_id):
+    # V3.0 问题：groupby 的 group 是迭代器，计算均值时被消费，
+    #            后续 len(group) 得到 0；且未排序时 groupby 分组不连续。
+    scores = query_scores(task_id)                 # 必须 ORDER BY work_id, id
+    result = {}
+    for work_id, grp in groupby(scores, key=lambda x: x.work_id):
+        group = list(grp)                          # 先物化，再复用
+        dim_avg = {k: mean(s.scores[k] for s in group) for k in DIMENSIONS}
+        weighted = sum(dim_avg[k] * weights[k] for k in DIMENSIONS)
+        result[work_id] = {"dimension_avg": dim_avg,
+                           "weighted_avg": round(weighted, 2),
+                           "review_count": len(group)}          # 此时仍有值
+    return result
+def work_dto(work, anonymous: bool):
+    dto = {"work_id": work.id, "title": work.title,
+           "content": work.content, "file_id": work.file_id,
+           "work_version_no": work.version_no}
+    if not anonymous:
+        dto.update({"student_id": work.user.student_id, "name": work.user.name})
+    return dto                                   # 匿名时身份字段根本不出现
+【V3.1 整改 6】 查询结果按 work_id 排序，group 先转 list 再计算均值与 len，修复迭代器被消费导致 review_count=0 的问题；同时保证 groupby 分组连续。加权均
+6.7 文件下载鉴权   V3.1 整改 11
+ PYTHON 
+def download(user, file_id):
+    meta = get_file_meta(file_id)
+    if meta is None or meta.is_deleted:
+        raise BizError(40401, "内容不存在或已删除")
+    if user.status == 0:
+        raise BizError(40301, "账号已被禁用")
+    # 全员权限：不做 biz_type 分支、不校验作品归属、不校验课程范围
+    # file_meta 的 biz_ref_type / biz_ref_id 仅用于删除联动与审计
+    log_download(user.id, file_id)               # 写操作日志
+    return FileResponse(meta.stored_path, filename=meta.original_name)
+===TABLE 6x3===
+对比项 | V3.0 | V3.1
+material | user_in_visible_scope 校验 | 无校验（登录即可）
+creation / assessment | is_owner 或 teacher_has_cours | 无校验（登录即可）
+其他 | is_owner 校验 | 无校验（登录即可）
+保留校验 | JWT、文件存在、目录不 | JWT、账号状态、文件存
+测试用例 | 「下载他人作品 → 4030 | 改为「已登录用户下载
+===END TABLE===
+【V3.1 整改 11】 按客户确认口径，文件下载是所有人都能下载的权限。V3.0 6.7 按 biz_type 分别鉴权的代码与 10.2 测试场景「下载他人作品 → 40301」同时废
+6.8 数据删除联动与快照脱敏   V3.1 整改 13
+ PYTHON 
+def purge_conversation_data(user_id, conversation_ids, purge_request_id):
+    if task_done(purge_request_id):
+        return task_result(purge_request_id)                  # 幂等
+    msg_ids = query_message_ids(conversation_ids)
+    with transaction():
+        # 1) 行级删除
+        delete_messages(msg_ids)
+        delete_evidence_by_messages(msg_ids)
+        delete_conversations(conversation_ids)
+        # 2) 快照脱敏：遍历 portrait_history.snapshot JSON
+        for h in query_histories(user_id):
+            snap = h.snapshot
+            for dim in snap.get("dimensions", {}).values():
+                dim["evidence"] = [e for e in dim["evidence"]
+                                   if e.get("message_id") not in msg_ids]
+                if any(k in dim for k in ("evidence_summary", "performance")):
+                    dim["evidence_summary"] = redact(dim.get("evidence_summary", ""),
+                                                     conversation_ids)
+            h.snapshot = snap
+            h.sanitized = 1
+            h.change_note = "删除联动：快照脱敏"
+        # 3) 清理失效文件引用
+        FileService.unlink_by_biz_ref("assessment_submission", conversation_ids)
+        # 4) 重算画像
+        remaining = query_valid_evidence(user_id)
+        new_version = PortraitService.recompute(user_id, remaining)
+        if new_version is None:
+            mark_portrait_insufficient(user_id)               # 证据不足，全部 score=null
+        # 5) 审计
+        write_audit(user_id, "purge_conversation",
+                    {"conversations": len(conversation_ids),
+                     "messages": len(msg_ids),
+                     "sanitized_histories": len(query_histories(user_id))},
+                    purge_request_id)
+    return {"status": "success", "recomputed_version": new_version}
+【V3.1 整改 13】 V3.0 只提出删除消息、证据与画像历史，未说明历史快照 JSON 中证据摘要如何清理。本版补齐删除联动、快照脱敏、重算与审计四步，并
+6.9 异步任务领取与重试   V3.1 整改 10
+ SQL / PYTHON 
+def claim(worker_id, batch=10):
+    now = datetime.now()
+    return db.execute("""
+        UPDATE async_task
+           SET status='running', worker_id=:w, lease_until=:lease,
+               retry_count = retry_count + 1
+         WHERE id IN (
+             SELECT id FROM async_task
+              WHERE (status='pending' AND run_after <= :now)
+                 OR (status='running' AND lease_until < :now)
+              ORDER BY run_after LIMIT :batch
+              FOR UPDATE SKIP LOCKED)
+    """, {"w": worker_id, "lease": now + timedelta(seconds=60), "now": now})
+def on_failure(task, err):
+    if task.retry_count >= task.max_retry:
+        task.status, task.last_error = "dead", redact(str(err))
+    else:
+        task.status = "pending"
+        task.run_after = now() + timedelta(seconds=BACKOFF[task.retry_count])
+单 Worker 约束  Web 层 uvicorn --workers 1；Worker 单独进程且限制单实例。若未来确需水平扩展 Worker，须依赖上述 FOR UPDATE SKIP LOCKED 与 lease_until 租约，不得使
+  第七章　枚举、状态与错误码  
+7.1 枚举字典   V3.1 新增项已标注
+===TABLE 21x3===
+枚举 | 取值 | 含义
+user.status | 1 / 0 | 正常 / 禁用
+user.password_changed / passwo | 0 / 1 | 是否已改密 / 当前密码
+role.role_code | student / teacher | 学生 / 教师（管理员）
+ai_message.role | user / assistant / system | 学生 / AI / 系统
+ai_message.status | pending / success / failed | 消息生命周期状态（V3.
+ai_message.error_type | timeout / key_invalid / invali | 失败类别（V3.1 新增）
+portrait.overall_status | sufficient / provisional / ins | 证据充分 / 初步 / 不足
+dimension.status | evaluated / provisional / insu | 已评估 / 初步 / 数据不
+portrait_history.sanitized | 0 / 1 | 快照是否已按删除联动
+creation_work.status | draft / submitted / returned / | 作品状态机
+creation_work_version | 只允许 INSERT | 版本不可变（V3.1 新增
+assist_type | topic / structure / polish / e | AI 辅助类型
+review.assign_mode | random / class / manual | 随机 / 班内 / 手动
+assignment.status | pending / completed / rejected | 待评 / 已完成 / 已驳回
+appeal.status | pending / accepted / rejected  | 申诉状态（V3.1 新增）
+password_reset_request.status | pending / approved / rejected | 找回申请状态（V3.1 新
+async_task.status | pending / running / success /  | 异步任务状态（V3.1 新
+async_task.task_type | portrait_analyze / review_assi | 任务类型（V3.1 新增）
+question_type | single / multiple / judge / es | 单选 / 多选 / 判断 / 简
+ai_config.status | inactive / active / error | 未配置 / 可用 / 异常
+===END TABLE===
+7.2 五维画像维度键名
+===TABLE 6x3===
+维度 | 键名 | 分析内容
+信息获取能力 | information_acquisition | 信息检索意识、来源识
+信息辨别能力 | information_identification | 真实性判断、谣言识别
+媒介认知能力 | media_cognition | 理论理解、算法认知、
+内容理解与表达能力 | content_comprehension | 内容理解、观点组织、
+媒介伦理意识 | media_ethics | 隐私、版权、传播责任
+===END TABLE===
+7.3 互评维度与权重配置示例
+ JSON 
+{
+  "dimensions": [
+    {"key": "theme",      "name": "主题与立意", "weight": 0.25},
+    {"key": "creativity", "name": "内容创意",   "weight": 0.25},
+    {"key": "media_fit",  "name": "媒介适配",   "weight": 0.20},
+    {"key": "norm",       "name": "专业规范",   "weight": 0.15},
+    {"key": "ethics",     "name": "传播伦理",   "weight": 0.15}
+  ],
+  "score_range": [1, 5]
+}
+7.4 错误码明细   V3.1 新增 40006—40011、40104、40105、40905—40910
+===TABLE 34x4===
+错误码 | 含义 | 前端提示 | 状态
+40001 | 学号格式错误 | 请输入正确的学号 | 沿用
+40002 | 文件类型或大小 / 附件 | 文件格式或大小不符合 | 沿用
+40003 | 互评分值越界或维度缺 | 请完成所有维度评分 | 沿用
+40004 | 评语字数不足 | 评语至少需要 15 个字 | 沿用
+40005 | 可互评作品数量不足 | 作品数量不足，暂无法 | 沿用
+40006 | 密码不满足复杂度 | 密码需为 8—20 位且同 | V3.1 新增
+40007 | 正文超过 2000 字 | 正文最多 2000 字 | V3.1 新增
+40008 | 两次密码不一致 / 新密 | 请检查新密码输入 | V3.1 新增
+40009 | 删除范围参数不匹配 | 请检查删除范围 | V3.1 新增
+40010 | 申诉理由为空或超长 | 请填写 1—512 字的申诉 | V3.1 新增
+40011 | API Key 为空或地址格式 | 请检查 API Key 与服务地 | V3.1 新增
+40101 | 学号或密码错误 | 学号或密码错误 | 沿用
+40102 | Token 无效或过期 | 登录已过期，请重新登 | 沿用
+40103 | 账号已禁用 | 账号已被禁用，请联系 | 沿用
+40104 | 需先修改初始密码 | 跳转首次改密引导页 | V3.1 新增
+40105 | 找回申请身份信息不匹 | 统一受理成功文案 | V3.1 新增
+40301 | 无权访问该资源 | 没有操作权限 | 沿用
+40302 | 超出课程授权范围 | 无权查看该课程数据 | 沿用
+40401 | 资源不存在 | 内容不存在或已删除 | 沿用
+40901 | 任务已截止 | 任务已截止，无法提交 | 沿用
+40902 | 超过最大提交次数 | 已达到最大提交次数 | 沿用
+40903 | 互评已截止 | 互评已截止 | 沿用
+40904 | 重复评分 | 请勿重复提交评分 | 沿用
+40905 | 草稿版本冲突 | 检测到较新的草稿，请 | V3.1 新增
+40906 | client_token 幂等键冲突 | 请刷新页面后重试 | V3.1 新增
+40907 | 同类异步任务正在执行 | 任务处理中，请稍后刷 | V3.1 新增
+40908 | 同一评分重复申诉 | 返回既有申诉记录 | V3.1 新增
+40909 | 同一文件重复导入 | 返回首次导入结果 | V3.1 新增
+40910 | 任务非 dead 状态不可重 | 返回当前任务状态 | V3.1 新增
+42901 | 请求过于频繁 | 操作太频繁，请稍后再 | 沿用
+50201 | AI 服务未配置或 Key 无 | AI 服务暂不可用，请稍 | 沿用
+50202 | AI 服务响应超时 | AI 服务响应超时，请稍 | 沿用
+50000 | 服务端内部错误 | 系统繁忙，请稍后重试 | 沿用
+===END TABLE===
+7.5 系统常量
+===TABLE 19x3===
+常量 | 值 | 说明
+DEFAULT_STUDENT_PASSWORD | 123456 | 创建 / 重置学生密码时
+PASSWORD_MIN_LEN / MAX_LEN | 8 / 20 | 改密后的长度范围（V3.
+PASSWORD_REGEX | ^(?=.*[A-Za-z])(?=.*\d)[A-Za-z | 至少一个字母 + 一个数
+DRAFT_TEXT_MAX_LEN | 2000 | 正文纯文本字符数上限
+DRAFT_AUTOSAVE_DEBOUNCE_MS | 1500 | 草稿防抖保存间隔（V3.
+DRAFT_HISTORY_KEEP / TTL_DAYS | 5 / 30 | 草稿历史保留份数与清
+MAX_ATTACHMENT_COUNT | 5 | 单作品最多附件数（V3.
+JWT_EXPIRE_STUDENT / ADMIN | 604800 / 28800 秒 | 学生 7 天 / 后台 8 小时
+MAX_UPLOAD_MB | 50 | 单文件默认上限，任务
+CHAT_MAX_ROUNDS / CHAT_TOKEN_B | 10 / 3000 | 上下文轮数与 Token 预
+AI_TIMEOUT / AI_RETRY | 30 秒 / 1 次 | 大模型调用（整改 3 本
+FRONT_AI_TIMEOUT | 40 秒 | 小程序 / Web 前端等待
+IDEMPOTENCY_TTL | 86400 秒 | 幂等结果缓存时长（V3.
+TASK_MAX_RETRY / BACKOFF | 3 / 10s,30s,90s | 异步任务重试与退避（
+WORKER_LEASE_SECONDS / HEARTBE | 60 / 10 | Worker 租约与心跳（V3.1 
+PORTRAIT_MIN_EVIDENCE | 2 | 维度有效证据下限，不
+PORTRAIT_TRIGGER_ROUNDS | 5 | 累计有效对话阈值（待
+REVIEW_DEFAULT_COUNT / COMMENT | 3 / 15 | 每人默认评阅份数 / 评
+===END TABLE===
+  第八章　安全详细设计  
+8.1 密码策略与哈希流程   V3.1 优化
+ PYTHON 
+# 创建 / 批量导入 / 重置 / 找回申请批准
+password_hash = bcrypt.hashpw(b"123456", bcrypt.gensalt(rounds=12))
+password_changed, password_complexity_ok = 0, 0
+# 校验
+bcrypt.checkpw(input_password.encode(), user.password_hash)
+# 改密（唯一合法出口）
+if bcrypt.checkpw(old_pwd, user.password_hash) and PASSWORD_RE.match(new_pwd):
+    user.password_hash = bcrypt.hashpw(new_pwd, bcrypt.gensalt(rounds=12))
+    user.password_changed, user.password_complexity_ok = 1, 1
+    revoke_old_tokens(user.id)
+禁止明文或可逆加密存储；禁止在日志、响应、导出文件中出现密码。
+初始密码 123456 不满足复杂度是刻意设计，配合前端不可跳过与服务端 40104 白名单拦截，保证用户首次登录后必须改密。
+找回密码不通过邮件/短信发送临时密码，统一由教师人工核验后重置为 123456，重新进入强制改密流程。
+后台账号密码策略独立，不与学生初始密码共用常量；后台首次登录同样强制改密。
+8.2 权限校验点清单   V3.1 整改 12
+===TABLE 9x3===
+校验点 | 实现位置 | 规则
+登录态 | current_user 依赖 | 解析 JWT，失败 40102
+角色 | require_role 依赖 | 仅 student / teacher 两类
+首次改密 | require_password_changed 依 | password_changed=0 且非白
+课程授权 | require_course_scope | 教师仅访问授课课程，
+资源归属 | 服务层 | 以 JWT user_id 覆盖一切
+匿名裁剪 | ReviewService.mask_author | 匿名模式在服务端移除
+文件下载 | FileService.authorize_download | 全员权限：仅 JWT / 账
+密钥与任务 | require_role("teacher") | API Key、Skill 重载、任
+===END TABLE===
+8.3 文件上传与文本校验
+ PYTHON 
+ALLOWED = {"material": {"pdf","doc","docx","ppt","pptx","png","jpg","jpeg"},
+           "assessment": {"pdf","doc","docx","ppt","pptx","zip"},
+           "creation":  set(task.allowed_formats)}
+def validate(file, biz_type, task=None):
+    ext = file.filename.rsplit(".", 1)[-1].lower()
+    if ext not in ALLOWED[biz_type]:            raise BizError(40002)
+    if file.size > (task.max_file_mb if task else 50) * 1024 * 1024:
+                                                raise BizError(40002)
+    if not sniff_mime_matches(file, ext):        raise BizError(40002)
+    stored = f"{biz_type}/{date.today():%Y%m}/{uuid4().hex}.{ext}"
+    save_to(UPLOAD_DIR / stored)                 # 目录不对外暴露、不可执行
+def validate_text(content):
+    if len(content.strip()) > 2000:              raise BizError(40007)
+    # 图片与附件不受此限制，由 validate() 独立处理
+确认项答复  2000 字只约束正文纯文本；图片、附件按扩展名白名单、MIME、单文件大小（默认 50 MB，任务可配置）与数量（最多 5 个）独立校验。文本超
+8.4 匿名化字段裁剪清单
+===TABLE 6x3===
+字段 | 匿名模式 | 实名模式
+work.user.student_id | 移除 | 保留
+work.user.name / avatar_url /  | 移除 | 保留
+assignment.reviewer_id | 不下发 | 按教师配置
+score.reviewer 关联信息 | 不存储 | 不存储（身份仅在 assig
+互评汇总评语 | 保留（不含身份） | 保留
+===END TABLE===
+8.5 敏感数据与脱敏规则
+===TABLE 7x3===
+数据 | 脱敏 / 保护 | 出现位置
+password_hash | 永不出库到响应 | 仅服务端校验
+API Key | 加密存储，前端仅显示 | 后台配置页
+对话全文 | 按课程授权访问；删除 | 对话管理、画像历史
+找回申请身份信息 | 统一受理响应；列表按 | 后台待办
+学号 | 班级统计中聚合展示， | 仪表盘
+操作日志 detail_json | 写入前剔除密码、Key、 | 审计
+===END TABLE===
+8.6 AI 输出安全校验   V3.1 整改 4
+===TABLE 9x2===
+校验项 | 处理
+结构不符 | 丢弃结果、记录告警、
+模型输出含 score / confid | 整体拒绝写入（Skill 约
+证据引用无效 | 整体拒绝写入，必须引
+证据不足 | 强制 score=null、status=ins
+含禁止推断字段 | 画像整体拒绝写入
+含未授权数据访问意图 | 拒绝执行，模型无数据
+提示注入 | 系统约束置于上下文最
+教师复核 | 未复核版本不对学生展
+===END TABLE===
+设计约束  Skill 不是安全边界：即使模型完全忽略评分锚点提示词，后端的结构校验、score 字段拒绝、证据引用校验与权限控制仍能保证不产生虚构分数
+  第九章　异常、日志与审计  
+9.1 异常处理层次
+===TABLE 7x3===
+层次 | 捕获内容 | 输出
+Pydantic 校验 | 字段缺失、类型错误、 | 400xx + 字段级提示
+BizError | 业务规则失败 | 对应业务码 + 友好文案
+SQLAlchemyError | 数据库异常 | 事务回滚 + 50000 + 日志
+AIGatewayError | 超时、Key 无效、返回 | 502xx；assistant 消息置 fa
+未知异常 | 未预期错误 | 50000，不暴露堆栈
+Worker 任务异常 | 异步任务执行失败 | 写 async_task.last_error（
+===END TABLE===
+9.2 结构化日志字段
+===TABLE 8x2===
+字段 | 说明
+request_id | 全链路追踪 ID，随响应
+timestamp / level | 时间与级别
+user_id / role | 操作者，登录前为 anony
+method / path / biz_code / err | 请求信息与结果归类
+duration_ms | 耗时
+task_id / worker_id | 异步任务执行上下文（
+extra | 扩展字段，禁止写入密
+===END TABLE===
+9.3 操作审计点   V3.1 补充
+===TABLE 11x2===
+操作 | 记录内容
+重置学生密码 / 找回申 | 操作者、目标学号、时
+首次改密与主动改密 | 用户、时间、mode（不
+批量导入学生 | 导入行数、成功数、失
+画像人工修正与复核 | 修正前后版本、复核人
+互评结果发布 / 评分驳 | 任务 ID、操作者、影响
+API Key 变更与连接测试 | 操作者、时间、结果（
+Skill 重载与评分锚点变 | 版本号、rubric_version、
+对话与画像数据删除 | 申请学生、删除范围、
+文件下载 | user_id / file_id / 时间（
+异步任务人工重试 | task_id、操作者、时间
+===END TABLE===
+9.4 AI 调用日志
+===TABLE 6x2===
+字段 | 说明
+conversation_id / message_id / | 关联对话与幂等键
+model_name / duration_ms | 模型与耗时
+status / error_type | success / failed；超时、Ke
+prompt_tokens / completion_tok | 仅用于排障，不做运营
+config_version / rubric_versio | 使用的 Skill 与评分锚
+===END TABLE===
+提示  SRS 4.2 明确不设置 Token 消耗与模型调用排行榜页面；日志中的 Token 字段仅用于故障排查，不向管理后台提供统计视图。
+  第十章　测试设计要点  
+10.1 单元测试范围
+===TABLE 9x2===
+模块 | 重点用例
+AuthService | 学号格式、密码正确/
+ChatService | request_id 幂等、pending→
+PortraitService | 模型输出含 score 时拒
+CreationService | 草稿 2000 字校验、client
+ReviewService | 不自评、重复评分、分
+FileService | 扩展名白名单、MIME 匹
+TaskService / Worker | 任务入队幂等、领取租
+AIGateway | 超时重试、Key 无效、
+===END TABLE===
+10.2 接口测试关键场景   V3.1 新增
+===TABLE 30x3===
+场景 | 输入 | 预期结果
+首次登录 | 20260001 / 123456 | code=200，password_changed=fa
+未改密访问业务接口 | password_changed=0 调 /ai/cha | code=40104
+弱密码改密 | new_password=abcdefgh | code=40006
+合规改密 | new_password=Media2026 | password_changed=true，旧 To
+找回密码防枚举 | 不存在的学号提交申请 | 与真实学号返回相同受
+找回/改密入口独立性 | 未登录调 PUT /auth/passwor | code=40102，不执行任何
+密码错误 | 错误密码登录 | code=40101
+禁用账号登录 | status=0 的学号 | code=40103
+AI 重复请求 | 同一 request_id 连发两次 | 只调用一次模型，返回
+AI 超时 | 模拟 AIGateway 超时 | assistant 消息 status=failed
+AI 未配置时对话 | 有效消息且 ai_config=inac | code=50201，保留 failed 消
+模型输出含 score | 构造越界 AI 输出 | 画像整体拒绝，不写库
+证据不足画像 | 空证据学生 | score=null，status=insufficie
+草稿超字数 | 正文 2001 字 | code=40007；附件不受影
+附件超限 | 第 6 个附件 | code=40002；正文不受影
+草稿版本冲突 | 旧 client_version 保存 | code=40905
+作品重新提交 | 同一作品提交两次 | 生成 version_no=1、2；v1 
+作品超时提交 | 截止时间后提交 | code=40901
+互评重复评分 | 同一 assignment 二次提交 | code=40904
+互评统计正确性 | 构造 3 份作品、多份评 | review_count 与实际条数
+匿名查看待评作品 | anonymous=true | 响应体不含 student_id / n
+重复申诉 | 同一 score_id 二次申诉 | code=40908 或返回既有记
+学生访问管理接口 | 学生 Token 调 /admin/studen | code=40301
+教师配置 API Key | teacher Token 调 /admin/ai/ap | code=200（V3.1 权限统一
+下载他人作品 | 已登录学生调他人 file_ | code=200（V3.1 全员权限
+下载未登录 | 无 JWT 调 /files/{id}/downlo | code=40102
+成绩汇总 | 3 项已发布 + 1 项未发 | total_score 只含 3 项，gra
+删除联动 | 删除会话后查画像历史 | 快照中无该会话证据摘
+异步任务不重复 | 多 Worker 同时领取 | 仅一个 Worker 获得任务
+===END TABLE===
+10.3 与 SRS 验收项的映射
+===TABLE 7x2===
+SRS 验收 | 验证方式
+10.1 学生端 13 项 | 小程序走查 + 接口自动
+10.2 管理后台 15 项 | 后台走查 + 统一 teacher 
+10.3 系统验收 12 项 | 集成测试 + 安全测试用
+AI 服务降级 | 停用 Key 后验证创作 / 
+画像可信度 | 构造无证据账号，检查
+整改验收 | 按《整改事项处置对照
+===END TABLE===
+  第十一章　部署与初始化     V3.1 整改 10
+11.1 建库与初始化脚本
+ BASH 
+# 1. 建库（32 张物理表：25 基线业务表 + 4 新增业务表 + 3 实现级支撑表）
+mysql -uroot -p < database/schema.sql
+mysql -uroot -p < database/init_data.sql     # student / teacher 两角色、后台账号、ai_config
+# 2. 后端 Web 层：固定单 worker
+cd backend
+python3.11 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+# 3. 独立 Worker 进程（单独 systemd / supervisor 单元，限制单实例）
+python -m app.workers.task_worker --worker-id worker-1
+# 4. 管理后台
+cd admin-web && pnpm install && pnpm build     # dist/ 交 Nginx
+# 5. 小程序
+微信开发者工具导入 miniprogram/，配置 request / uploadFile / downloadFile
+三类合法域名后上传体验版
+【V3.1 整改 10】 V3.0 的 --workers 2 与进程内后台任务冲突，本版改为 Web 单 worker + 独立 Worker 进程；Worker 可单独重启而不影响 Web 服务。
+【V3.1 整改 1】 小程序需在微信公众平台同时配置 request、uploadFile、downloadFile 三类服务器域名。
+11.2 环境变量清单
+===TABLE 12x3===
+变量 | 示例 | 说明
+DATABASE_URL | mysql+pymysql://user:pwd@127.0 | 数据库连接
+JWT_SECRET | <随机 32 字节以上> | 签名密钥
+JWT_EXPIRE_STUDENT / ADMIN | 604800 / 28800 | 有效期（秒）
+UPLOAD_DIR / MAX_UPLOAD_MB | /data/uploads / 50 | 文件根目录与大小上限
+SKILL_PATH | backend/skills/xiaoxin/skill.m | Skill 文件（含评分锚点
+DEFAULT_STUDENT_PASSWORD | 123456 | 初始密码常量
+PASSWORD_REGEX / MIN_LEN / MAX | 见 7.5 / 8 / 20 | 密码复杂度（V3.1 新增
+DRAFT_TEXT_MAX_LEN / DEBOUNCE_ | 2000 / 1500 | 草稿字数与防抖（V3.1 
+WORKER_POLL_INTERVAL / LEASE / | 5 / 60 / 3 | Worker 轮询、租约与重
+IDEMPOTENCY_TTL | 86400 | 幂等结果缓存（V3.1 新
+CORS_ORIGINS | https://admin.example.edu | 后台来源
+===END TABLE===
+11.3 上线检查清单
+确认 MySQL 仅本机可访问，uploads 目录不可通过静态路径直出。
+确认 Web 层 --workers 1，且只有 1 个 Worker 进程在运行（防任务重复执行）。
+确认后台账号已修改默认密码，API Key 已加密存储且前端只显示掩码。
+执行连接测试，AI 状态卡片显示可用。
+导入学生学号并核对初始密码 123456、password_changed=0、complexity_ok=0。
+验证 password_changed=0 时业务接口统一返回 40104，且改密页不可跳过。
+验证匿名互评接口不返回作者字段，独立申诉可提交与处理。
+验证证据不足画像显示「数据不足」而非 0 分，且模型给分被后端拒绝。
+验证作品重复提交生成独立版本，历史版本内容未被覆盖。
+验证已登录用户可下载他人作品文件（全员权限），且下载行为已写审计日志。
+验证互评统计 review_count 与实际评分条数一致。
+验证删除会话后画像历史快照已脱敏、画像已重算。
+执行一次备份与恢复演练，确认文件路径引用一致且 async_task 未完成任务不重复执行。
+  第十二章　追踪矩阵  
+12.1 需求—设计—实现追踪
+===TABLE 22x4===
+SRS 需求 / 来源 | HLD V3.1 | LLD V3.1 | 数据表 / 接口
+3.1 学号 + 123456 登录 +  | 5.1 / 8.1 / 9.2 | 2.3.1 / 2.3.3 / 5.2 / 6.1 / 8. | user；POST /auth/login、PUT 
+优化 · 找回/改密双入 | 5.1 / 8.1 | 2.1 / 2.3.2 / 5.2.3 / 6.1 | password_reset_request；POST 
+3.2 首页五入口 | 4.2 | 2.3.4 | GET /dashboard-student
+3.3 AI 助手 + 消息状态 | 5.2 / 8.2 | 2.3.5 / 3.3 / 5.3 / 6.2 | ai_conversation / ai_message
+3.4 五维画像 + 评分锚 | 5.3 / 6.3 | 2.3.9 / 4.3.4 / 4.8 / 5.4 / 6. | user_portrait / portrait_evide
+3.5 课程资料与下载 | 5.6 / 5.7 | 4.3.7 / 5.5.1 / 5.8 / 6.7 | course_* / file_meta；/course
+3.6 测评任务 + 题目关 | 5.6 / 6.2 | 4.3.2 / 5.5.2 / 5.5.3 | assessment_* / question* / ass
+优化 · 总成绩 / 现有 | 2.1 / 4.2 / 5.6 | 2.3.8 / 5.5.3 | assessment_grade；GET /assess
+3.7 AI 实训创作 + 版本 | 5.4 / 8.3 | 2.3.6 / 4.3.5 / 5.6 / 6.4 | creation_* / creation_work_ver
+优化 · 草稿实时保存 / | 5.4 / 8.3 | 2.3.6 / 4.4.2 / 5.6.1 / 8.3 | draft_snapshot；PUT /creation
+3.8 作品互评 + 独立申 | 5.5 / 8.4 | 2.3.7 / 4.3.6 / 5.7 / 6.5 / 6. | peer_review_* / peer_review_ap
+3.9 我的页面 | 4.2 / 5.1 | 2.1 / 2.3.8 | GET /auth/me
+4.3 学号批量导入 | 5.1 | 4.7 / 5.9.1 | POST /admin/students/import
+4.9 API Key 配置 | 5.8 | 3.3 / 5.9.2 / 8.5 | ai_config；/admin/ai/*
+整改 10 · 异步任务 | 9.3 / 10.2 | 3.6 / 4.4.1 / 6.9 / 11.1 | async_task；/admin/tasks
+整改 13 · 删除联动 | 5.3 / 6.5 | 5.4.2 / 6.8 / 9.3 | portrait_history / operation_l
+整改 14 · 接口合同 | 第七章 | 第五章 / 5.11 | /api/v1/openapi.json
+第五章 Skill | 5.2 / 2.3 | 3.1 / 4.8 / 6.3 / 8.6 | skill_config；/admin/skill/*
+第六章 数据库 | 第六章 | 第四章 | 32 张物理表 + 索引 + 迁
+第七章 API | 第七章 | 第五章 | 全部 /api/v1 接口
+第十章 验收 | 12.1 | 10.3 | 测试用例与验收映射
+===END TABLE===
+12.2 整改追踪表
+===TABLE 15x4===
+编号 | 整改事项 | 处置口径 | 本文档落点
+1 | 微信小程序请求层适配 | 解决 | 2.6 / 11.1
+2 | AI 消息保存与失败处理 | 解决 | 4.3.3 / 5.3 / 6.2
+3 | AI 请求超时参数不一致 | 本轮不调整 | 6.2 / 7.5（数值沿用 V3.0
+4 | 画像评分逻辑不完整 | 用 Skill 约束大模型 | 4.8 / 6.3 / 8.6
+5 | 互评分配算法约束 | 本轮不调整 | 6.5 沿用 V3.0
+6 | 互评统计迭代器问题 | 优化 | 6.6
+7 | 测评任务与题库关联表 | 优化 | 4.3.2 / 5.5.2
+8 | 互评申诉独立数据结构 | 优化 | 4.3.6 / 5.7.2
+9 | 作品重新提交覆盖历史 | 解决 | 4.3.5 / 5.6.3 / 6.4
+10 | 异步任务与多 Worker 冲 | 解决 | 3.1 / 3.6 / 4.4.1 / 6.9 / 11.1
+11 | 文件下载鉴权补全 | 全员可下载 | 4.3.7 / 5.8 / 6.7 / 10.2
+12 | 教师、管理员权限统一 | 教师即管理员 | 4.3.1 / 5.10 / 8.2
+13 | 数据删除后画像历史残 | 有必要加 | 4.3.4 / 5.4.2 / 6.8 / 9.3
+14 | API 接口合同完善 | 详细设计需加厚 | 第五章（逐接口合同）
+===END TABLE===
+12.3 交付物对照
+===TABLE 11x3===
+SRS 交付项 | 设计落地物 | 本文档位置
+微信小程序 | 页面路由、组件、状态 | 第二章
+Web 管理后台 | 路由、视图、Store、统 | 2.5 / 2.6 / 5.10
+FastAPI 后端 | 分层、方法签名、异常 | 第三章
+MySQL 建表及初始化 SQL | 32 张表字段、索引、初 | 4.3—4.7 / 11.1
+小新 Skill | 加载、版本、评分锚点 | 3.1 / 4.8 / 8.6
+API 接口文档 | 逐接口合同与 OpenAPI 3.1 | 第五章 / 5.11
+部署说明 | 环境变量、单 Worker 启 | 第十一章
+测试报告 | 单元 / 接口 / 验收用例 | 第十章
+项目说明书 / 演示材料 | 由 HLD + LLD + SRS 汇编 | 文档体系
+整改事项处置对照表 | 14 项整改的处置口径与 | 配套 xlsx
+===END TABLE===
+提示  编码阶段如确需调整字段或接口，须同步更新本文档第五章接口合同与第四章表结构，并回到总体设计追踪矩阵复核，确保三份文档版本一致。

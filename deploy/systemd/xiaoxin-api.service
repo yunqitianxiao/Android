@@ -1,0 +1,21 @@
+[Unit]
+Description=小新平台 API（FastAPI / uvicorn）
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=xiaoxin
+Group=xiaoxin
+WorkingDirectory=__APP_DIR__/backend
+ExecStart=__APP_DIR__/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8001 --workers 2 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=__APP_DIR__/backend/uploads
+
+[Install]
+WantedBy=multi-user.target

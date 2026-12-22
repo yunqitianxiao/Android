@@ -1,0 +1,385 @@
+===TABLE index 0 rows=10 cols=2 header_rows=[1]===
+项目 | 内容
+文档名称 | 总体设计说明书（HLD）· 整改修订版
+文档版本 | V3.1（依据 V3.0 修订，2026-11-09）
+项目名称 | 小新——新媒体概论 AI 实训创作与作品互评平台
+修订依据 | 《整改事项汇总表》（14 项）、《页面与业务功能优化清单》、SRS V3.0、总体/详细设计 V3.0
+项目类型 | 高校课程辅助教学系统
+交付日期 | 2026 年 11 月 13 日
+技术栈 | 学生端微信小程序；管理端 Vue 3 Web；后端 Python FastAPI；数据库 MySQL 8 / InnoDB / utf8mb4
+文档状态 | 整改修订版 · 供详细设计与开发使用
+编制单位 | 项目组
+===END TABLE===
+===TABLE index 1 rows=3 cols=4 header_rows=[1]===
+版本 | 日期 | 修订说明 | 状态
+V3.0 | 2026-11-08 | 依据客户确认的 SRS V3.0 首次编制总体设计；覆盖架构、模块划分、八类子系统、数据总体、接口总体、关键业务流程、非功能设计与部署方案。 | 历史版本
+V3.1 | 2026-11-09 | 依据《整改事项汇总表》与《页面与业务功能优化清单》修订：统一 AI 消息状态机制与请求唯一 ID；作品版本化；异步任务持久化与单 Worker 部署；消息状态与画像评分规则；新增成绩汇总、草稿实时保存、找回/改密双入口与密码复杂度；收敛为「学生 / 教师（管理员）」两类角色；明确文件下载为全员权限；补充数据删除联动与快照脱敏；同步详细设计的接口合同与数据表口径。 | 当前版本
+===END TABLE===
+===TABLE index 2 rows=7 cols=2 header_rows=[1]===
+类别 | 内容
+直接依据 | 《小新——新媒体概论 AI 实训创作与作品互评平台 · 软件需求规格说明书 V3.0》
+修订依据 | 《整改事项汇总表》（14 项，2026-11-09 经客户确认处置口径）、《页面与业务功能优化清单》
+配套文档 | 《总体设计说明书 V3.0》《详细设计说明书 V3.0》《详细设计说明书 V3.1》
+设计范围 | 学生微信小程序、Vue 3 Web 管理后台、Python FastAPI 后端、MySQL 数据库、Skill 规范体系、大模型 API 接入与文件存储
+业务范围 | 学号登录、AI 助手「小新」、对话驱动媒介素养画像、AI 实训创作、作品互评、课程资料、测评任务与成绩、题库、管理后台与 AI 服务授权
+不在范围内 | AI 自动生成课程教材 / 测评题目 / 标准答案 / 完整实训作品 / 互评评分；微信授权登录；独立的模型管理与运营计费统计；面向教师自身的画像展示
+===END TABLE===
+===TABLE index 3 rows=11 cols=2 header_rows=[1]===
+术语 | 含义
+小新 | 面向《新媒体概论》课程的 AI 智能学习助手
+SRS / HLD / LLD | 软件需求规格说明书 / 总体设计 / 详细设计
+Skill | 项目级 skill.md 文件，规定大模型交互的身份、输入、输出、约束与功能边界
+画像 | 学生个人媒介素养画像，五维能力分析结构，由对话证据驱动生成
+证据 | 从学生对话中提取、可追溯至具体会话与消息的能力表现记录
+评分锚点 | 由教师在 Skill 中定义的分数依据与分档描述，模型只提供证据，不直接给分
+消息状态 | AI 消息的生命周期状态：pending / success / failed，用于统一失败语义与安全重试
+request_id | 一次 AI 请求的全局唯一标识，由客户端生成并随重试复用，服务端据此幂等
+作品版本 | 学生每次提交作品时生成的不可变快照，含内容、附件、AI 参与声明与提交时间
+JWT | JSON Web Token，用于承载登录态与角色声明
+===END TABLE===
+===TABLE index 4 rows=6 cols=2 header_rows=[1]===
+角色 | 关注重点
+任课教师 / 客户方 | 第三章架构、第四章功能划分、第十二章需求与整改追踪矩阵
+后端开发 | 第三、五、六、七、八、九章
+前端与小程序开发 | 第三、四、七、八章，以及第五章认证与文件子系统
+测试与验收人员 | 第八、九、十二章
+部署运维人员 | 第九、十章
+===END TABLE===
+===TABLE index 5 rows=10 cols=3 header_rows=[1]===
+原则 | 说明 | 落地方式
+前后端分离 | 三端通过 HTTP/JSON 交互，界面与业务解耦 | 统一 /api/v1 前缀；JWT 无状态鉴权
+分层单体 | 短交付周期内避免微服务拆分带来的运维成本 | FastAPI 单应用内按领域分包，模块间通过服务层调用
+AI 能力边界化 | 大模型只做建议与证据提取，不做事实裁决与数据写入 | Skill 约束 + 后端结构化校验 + 教师确认
+教师人工主导 | 课程资料、题库、测评、创作任务、互评规则与评分锚点均由教师定义 | 禁止任何「AI 生成并直接发布」入口
+证据可追溯 | 画像每条结论必须能回溯到具体会话与消息 | portrait_evidence 强制外键关联 ai_message
+业务线隔离 | 测评、实训创作、作品互评、画像四条线独立 | 独立数据表、独立服务、互不自动推导能力结论
+隐私最小化 | 学生数据按最小必要采集与展示 | 匿名互评在服务端裁剪作者字段；对话按课程授权隔离
+降级可用 | AI 服务不可用时不影响教学主流程 | 创作提交、互评、资料浏览、测评均不依赖大模型
+失败可恢复 | AI 请求、作品提交、异步任务均可安全重试且不产生脏数据 | 消息状态机 + request_id 幂等 + 持久化任务表
+===END TABLE===
+===TABLE index 6 rows=8 cols=2 header_rows=[1]===
+约束类型 | 具体内容
+技术栈 | 微信小程序原生 + Vue 3 / Vite / TypeScript + Python 3.11 / FastAPI + MySQL 8，不可更换
+交付周期 | 2026-11-13 前完成开发、联调、测试与部署
+外部依赖 | 大模型 API 由教师在后台配置 API Key，服务商与模型名称以实际可用为准
+运行环境 | 微信小程序需通过平台审核或使用体验版；后台需现代浏览器支持
+密码策略 | 初始密码 123456（不满足复杂度，仅用于首次登录）；改密后须为 8—20 位且同时含字母与数字；password_changed=0 时禁止访问业务接口
+数据迁移 | V2.0 中「系统分配账号」映射为学号，密码统一重置为 123456
+部署约束 | FastAPI 以单 Uvicorn worker 运行，异步任务由独立 Worker 进程消费持久化任务表，禁止多 worker 各自持有进程内任务队列
+===END TABLE===
+===TABLE index 7 rows=12 cols=3 header_rows=[1]===
+层次 | 技术 / 版本 | 选型理由
+学生端 | 微信原生小程序 + JavaScript / WXML / WXSS | 贴合微信生态，无需额外框架构建链路
+学生端请求层 | wx.request / wx.uploadFile / wx.downloadFile | 小程序无 Blob 与 Axios 运行环境，须使用微信原生网络与文件 API
+学生端图表 | ECharts 微信小程序适配版 | 支撑五维雷达图与成绩趋势
+管理端 | Vue 3 + Vite + TypeScript + Element Plus + Pinia + Axios | 组件完备、类型安全、后台开发效率高
+管理端文件 | Axios + responseType=blob | 浏览器环境支持 Blob 与 Content-Disposition 解析
+后端 | Python 3.11 + FastAPI + Uvicorn | 异步支持好、自动生成 OpenAPI 文档
+ORM / 校验 | SQLAlchemy 2.x + Pydantic v2 | 模型与请求校验分离
+数据库 | MySQL 8 / InnoDB / utf8mb4 | 事务支持、中文与 emoji 完整兼容
+认证 | JWT（HS256）+ bcrypt | 无状态登录态；密码不可逆存储
+异步任务 | async_task 表 + 独立 Worker 进程（单实例领取） | 任务可持久化、可重试、不随 Web Worker 重启丢失
+文件存储 | 服务器本地磁盘 + 数据库元数据 | 课程规模小，避免引入对象存储依赖
+===END TABLE===
+===TABLE index 8 rows=12 cols=4 header_rows=[1]===
+模块 | 页面路径 | 核心职责 | 依赖服务
+登录 | pages/login/index | 学号 + 密码认证、首次改密引导、找回密码入口 | AuthService
+找回密码 | pages/password/forgot | 未登录态提交学号与身份核验信息，生成找回申请 | AuthService
+修改密码 | pages/password/change | 登录态凭旧密码修改，校验复杂度 | AuthService
+首页 | pages/index/index | 五入口聚合、学习信息、通知 | 多服务聚合
+AI 助手 | pages/ai/index | 多轮对话、会话管理、失败重试 | ChatService / SkillService / AIGateway
+AI 实训创作 | pages/creation/index | 任务查看、草稿编辑与实时保存、版本化提交、AI 求助 | CreationService / FileService
+作品互评 | pages/review/index | 待评清单、评分评语、结果与申诉 | ReviewService
+课程资料 | pages/course/index | 章节浏览、详情、下载 | CourseService / FileService
+测评任务 | pages/task/index | 任务查看、作业提交、成绩反馈 | CourseService / FileService
+画像 | pages/portrait/index | 五维展示、证据、成长记录 | PortraitService
+个人中心 | pages/user/index | 个人信息、总成绩、现有成绩、改密、退出 | AuthService / CourseService
+===END TABLE===
+===TABLE index 9 rows=9 cols=3 header_rows=[1]===
+模块 | 路由 | 核心职责
+仪表盘 | /admin/dashboard | 学生数、账号数、AI 状态、画像数、创作与互评进度、班级画像统计
+学生账号 | /admin/students | 学号批量导入、编辑、停用、重置密码、找回申请处理
+课程与资料 | /admin/courses、/admin/course-materials | 课程章节维护、资料上传与可见范围、编辑草稿实时保存
+测评与题库 | /admin/assessments、/admin/questions | 任务与文件、题目人工录入、题目关联与权重配置
+实训创作 | /admin/creations | 创作任务、作品版本查看、反馈与退回
+作品互评 | /admin/reviews | 规则配置、分配结果、评分明细、仲裁、发布、申诉处理
+对话与画像 | /admin/conversations、/admin/portraits | 授权会话查看、证据、画像修正、班级统计、删除联动
+系统设置 | /admin/ai、/admin/skill、/admin/tasks | API Key、Skill 版本与评分锚点、异步任务监控
+===END TABLE===
+===TABLE index 10 rows=11 cols=4 header_rows=[1]===
+服务模块 | 主要职责 | 接口前缀 | 主要数据表
+AuthService | 学号认证、bcrypt、JWT、密码复杂度、首次改密拦截、找回申请 | /auth | user / admin_user / role / password_reset_request
+CourseService | 课程、章节、资料、测评、题库、题目关联、成绩汇总 | /courses /materials /assessments | course_* / assessment_* / question* / assessment_question
+ChatService | 会话、消息状态机、request_id 幂等、上下文裁剪 | /ai | ai_conversation / ai_message
+PortraitService | 证据提取、评分规则计算、版本与修正、删除联动与重算 | /portrait | user_portrait / portrait_evidence / portrait_history
+CreationService | 创作任务、草稿实时保存、作品版本、AI 辅助记录、反馈 | /creations | creation_task / creation_work / creation_work_version / creation_ai_assist_log / draft_snapshot
+ReviewService | 互评规则、分配、评分、统计、申诉、匿名化 | /reviews | peer_review_* / peer_review_appeal
+FileService | 上传校验、路径生成、下载（全员权限）、关联清理 | /files | file_meta
+AIConfigService | API Key 加密存取、连接测试、服务状态 | /admin/ai | ai_config
+SkillService | skill.md 版本管理、评分锚点加载与热重载 | /admin/skill | skill_config
+TaskService | 异步任务入队、领取、心跳、重试、状态回写 | /admin/tasks | async_task
+===END TABLE===
+===TABLE index 11 rows=13 cols=3 header_rows=[1]===
+功能 | 学生 | 教师（管理员）
+AI 助手 / 对话历史 | 本人 | —
+AI 实训创作 / 作品提交 / 草稿 | 本人 | —
+作品互评（评分与评语、发起申诉） | 本人任务 | —
+个人画像查看 | 本人 | 其授课课程下学生
+总成绩 / 现有成绩 | 本人 | 其授课课程下学生（含成绩维护）
+课程资料 / 测评 / 题库 | 只读已发布 | 维护全部
+创作任务与作品管理、版本查看 | — | 维护全部
+互评规则、仲裁、发布、申诉处理 | — | 维护全部
+学生对话查看、画像修正、删除联动 | — | 其授课课程下学生
+学生账号与批量导入、重置密码、找回申请处理 | — | 管理全部
+API Key 配置、Skill 版本与重载、任务监控 | — | 管理全部
+文件下载（课程资料 / 作品 / 测评文件） | 已登录即可 | 已登录即可
+===END TABLE===
+===TABLE index 12 rows=11 cols=2 header_rows=[1]===
+要素 | 设计
+学生凭据 | 学号（user.student_id，唯一索引）+ 密码；初始密码统一 123456
+密码存储 | bcrypt 加盐哈希，password_changed 标记首次是否改密
+密码复杂度 | 改密后须为 8—20 位，且同时包含字母与数字；大小写不敏感校验；允许常见符号，不允许纯数字或纯字母
+首次强制改密 | password_changed=0 时，服务端在接口层拦截除 /auth/me、/auth/password、/auth/logout 外的全部请求，返回 40104；前端引导页不可跳过
+找回密码 | 独立入口（未登录态）：提交学号 + 姓名 + 班级做身份核验，生成 password_reset_request；教师后台审核后重置为 123456 并置 password_changed=0。不引入短信/邮件外发
+修改密码 | 独立入口（登录态）：凭旧密码修改，校验复杂度；成功后 password_changed=1 并刷新 Token
+后台凭据 | admin_user.username + 密码，独立于学生表；角色统一为 teacher
+登录态 | JWT（HS256），学生 7 天、后台 8 小时，携带 user_id / role / student_id / password_changed
+权限判定 | FastAPI Depends 按接口声明所需角色，禁止在业务函数内散落判断
+重置 | 教师重置后密码回到 123456，password_changed 置 false，重新进入强制改密流程
+===END TABLE===
+===TABLE index 13 rows=9 cols=2 header_rows=[1]===
+要素 | 设计
+任务 | 教师创建，含类型、截止时间、允许文件格式、AI 辅助开关、是否纳入互评
+草稿实时保存 | 编辑中的文本与附件引用按防抖策略自动写入 draft_snapshot；本地缓存 + 服务端快照双保险；意外退出后进入页面可恢复并提示恢复时间点
+文本字数校验 | 正文纯文本上限 2000 字，前端实时计数 + 后端强制校验；图片与附件不受该字数限制管控
+附件规则 | 图片、附件单独按 FileService 的扩展名白名单、MIME、单文件大小与数量上限校验，与文本字数互不耦合
+作品状态 | 草稿 → 已提交 → 已退回 → 重新提交 / 已截止
+作品版本 | 每次提交生成不可变 creation_work_version，保存内容、附件、AI 声明与提交时间；主记录仅保留当前版本指针
+AI 辅助 | 仅在任务开关开启时可用，仅返回建议；记录 assist_type 与次数，不构成作品内容
+反馈 | 教师填写意见并退回，学生可在次数上限内重新提交并生成新版本
+===END TABLE===
+===TABLE index 14 rows=9 cols=2 header_rows=[1]===
+要素 | 设计
+规则 | 匿名/实名、随机/班内/手动分配、每人评阅份数、每份被评次数、维度权重、评语字数下限、起止时间
+分配 | 任务发布时生成 peer_review_assignment，保证不评自己、同班优先、尽量均衡（算法沿用 V3.0）
+评分 | 按维度 1—5 分，服务端校验分值范围、必填项与提交截止时间
+统计 | 按维度加权平均分、完成率、被评次数；分组统计前先固化查询结果并排序
+匿名化 | 匿名模式下待评作品详情接口在服务端裁剪作者学号、姓名与头像字段
+仲裁与发布 | 教师可标记、驳回异常评分；确认发布后学生方可查看本人作品汇总
+申诉 | 独立 peer_review_appeal 表，记录申诉理由、关联评分、处理人、处理意见、状态与处理时间
+数据边界 | 互评数据不写入画像，学生之间不可查看他人完整互评明细
+===END TABLE===
+===TABLE index 15 rows=7 cols=2 header_rows=[1]===
+项目 | 设计
+存储 | 服务器本地 uploads/ 按业务与日期分目录，数据库仅存相对路径与元数据
+校验 | 扩展名白名单 + MIME 校验 + 单文件大小上限；重命名存储，禁止原始文件名直出
+关联规则 | file_meta 记录 biz_type 与 biz_ref_type / biz_ref_id，明确文件归属到作品、作品版本、课程资料、测评任务或测评提交，供清理、审计与展示使用
+下载权限 | 所有已登录用户（学生、教师）均可下载全部已发布业务文件，不按「是否本人作品」做归属鉴权
+仍需校验 | JWT 有效、账号未禁用、文件记录存在且未删除、URL 不直接暴露静态目录；下载行为写入操作日志
+类型 | 课程资料：PDF / Word / PPT / 图片；作品：按任务配置；测评文件：教师指定
+===END TABLE===
+===TABLE index 16 rows=8 cols=4 header_rows=[1]===
+数据类别 | 主要内容 | 敏感度 | 保留策略
+身份数据 | 学号、姓名、专业、班级、密码哈希、改密状态、找回申请 | 高 | 在校期间保留，毕业后按校方要求归档
+对话数据 | ai_conversation / ai_message（含状态与 request_id）全文 | 高 | 学生可申请删除；删除时同步清理关联证据与快照摘要
+画像数据 | 五维结论、证据、历史版本快照 | 高 | 保留可追溯证据，支持修正、版本回溯与快照脱敏
+作品数据 | 创作作品文件、说明、AI 参与声明、历次版本 | 中 | 课程结束后按教师设置归档
+互评数据 | 分配关系、维度评分、评语、独立申诉记录 | 中 | 匿名模式下不存储评阅人身份暴露字段
+教学数据 | 课程、章节、资料、测评、题库、任务题目关联、成绩 | 低 | 由教师维护，长期保留
+运行数据 | 草稿快照、异步任务、API Key 密文、Skill 版本、操作日志 | 高 | 密钥加密；任务与草稿按 TTL 清理；日志脱敏
+===END TABLE===
+===TABLE index 17 rows=9 cols=3 header_rows=[1]===
+实体组 | 核心实体 | 主要关系
+账号与权限 | user / admin_user / role / password_reset_request | 学生以学号唯一；后台账号统一 teacher 角色；找回申请关联学生与处理教师
+课程与教学 | course / course_chapter / course_material / assessment / assessment_question / assessment_submission / assessment_grade / question / question_option | 课程 → 章节 → 资料；课程 → 测评 → 任务题目关联 → 题库题目；测评 → 提交 → 成绩
+AI 对话 | ai_conversation / ai_message | 一个学生多个会话，一个会话多条消息；消息含状态与 request_id 唯一约束
+画像 | user_portrait / portrait_evidence / portrait_history | 画像 → 维度 → 证据 → ai_message；每次更新生成历史快照
+实训创作 | creation_task / creation_work / creation_work_version / creation_ai_assist_log / draft_snapshot | 任务 → 多件作品；作品 → 多个不可变版本；草稿快照关联编辑主体
+作品互评 | peer_review_task / peer_review_assignment / peer_review_score / peer_review_appeal | 互评任务 → 分配关系 → 维度评分 → 申诉记录
+系统配置 | ai_config / skill_config / operation_log / file_meta | 全局单例配置 + 文件关联元数据 + 管理操作审计
+任务调度 | async_task | 持久化异步任务：画像分析、互评分配、截止扫描、删除联动、快照脱敏
+===END TABLE===
+===TABLE index 18 rows=9 cols=2 header_rows=[1]===
+要求 | 设计措施
+密码不可逆 | bcrypt 加盐哈希，禁止明文与可逆加密；改密须满足字母+数字复杂度
+最小必要展示 | 匿名互评在服务端裁剪作者字段；对话管理按课程授权过滤；不采集教师画像数据
+横向隔离 | 所有「本人数据」接口强制以 JWT 中的 user_id 作为过滤条件，不接受前端传入的 user_id
+文件下载 | 全员权限：只要 JWT 有效且账号未禁用即可下载已发布业务文件；禁止静态目录直链；下载写操作日志
+可删除权 | 学生申请删除对话及画像数据时，同步清理证据、历史版本与快照 JSON 中的证据摘要，重算画像并记录审计
+可追溯 | 画像结论强制关联证据；班级统计展示有效样本数；作品每次提交保留独立版本
+密钥保护 | API Key 加密存储、仅服务端解密、不进日志与响应
+审计 | 管理端敏感操作（重置密码、找回申请处理、画像修正、结果发布、申诉处理、Key 变更、数据删除）写入 operation_log
+===END TABLE===
+===TABLE index 19 rows=9 cols=2 header_rows=[1]===
+项目 | 约定
+风格 | RESTful over HTTPS，JSON 请求与响应，UTF-8
+前缀 | /api/v1；按业务分组：/auth /ai /portrait /courses /materials /assessments /creations /reviews /files /admin /tasks
+认证 | 除 /auth/login、/auth/password/forgot 外，所有接口在 Header 携带 Authorization: Bearer <JWT>
+首次改密拦截 | password_changed=0 时，业务接口统一返回 40104，仅放行 /auth/me、/auth/password、/auth/logout
+幂等 | AI 对话以 request_id 幂等；作品提交、评分提交以业务唯一键 + 事务防重复；草稿保存以 (biz, editor, client_version) 乐观锁
+分页 | GET 列表统一 page / page_size，响应返回 total / items
+时间 | ISO 8601 字符串，统一 Asia/Shanghai 展示
+文档 | FastAPI 自动生成 OpenAPI，与《详细设计说明书 V3.1》第五章逐接口合同保持一致
+===END TABLE===
+===TABLE index 20 rows=10 cols=3 header_rows=[1]===
+码段 | 含义 | V3.1 新增示例
+200 | 成功 | 登录成功、提交成功、草稿保存成功
+400xx | 参数与校验错误 | 40006 密码不满足复杂度；40007 正文超过 2000 字；40008 两次密码不一致 / 新密码与旧密码相同（附件类型、大小与数量不合规沿用 40002）
+401xx | 认证错误 | 40104 需先修改初始密码；40105 找回申请信息不匹配
+403xx | 权限错误 | 学生访问管理接口
+404xx | 资源不存在 | 会话、作品版本、申诉不存在
+409xx | 状态冲突 | 任务已截止、重复提交、重复评分、草稿版本冲突
+429xx | 限流 | AI 调用过于频繁、找回申请过于频繁
+502xx | 外部服务异常 | 大模型 API 超时、Key 无效
+500xx | 服务端内部错误 | 数据库异常、任务执行失败
+===END TABLE===
+===TABLE index 21 rows=11 cols=3 header_rows=[1]===
+分组 | 主要接口 | 调用方
+/auth | login / logout / me / password / password/forgot / password/reset-requests | 学生、教师
+/ai | chat / conversations CRUD | 学生
+/portrait | current / history / evidence / reanalyze / purge | 学生、教师
+/courses /materials | 课程、章节、资料列表与下载 | 学生、教师
+/assessments | 任务、题目关联、提交、成绩、grades/summary（总成绩与现有成绩） | 学生、教师
+/creations | 创作任务、草稿实时保存、作品版本、AI 辅助、我的作品 | 学生、教师
+/reviews | 互评任务、分配、评分、结果、申诉 | 学生、教师
+/files | 上传、下载（全员权限） | 全部已登录用户
+/admin | 仪表盘、学生、课程、题库、创作、互评、对话、画像、AI 配置、Skill | 教师
+/tasks | 异步任务状态查询与重试 | 教师
+===END TABLE===
+===TABLE index 22 rows=5 cols=2 header_rows=[1]===
+场景 | 策略
+未配置 / Key 无效 | AI 相关接口返回明确配置错误，前端展示「AI 服务暂不可用」；user 与 assistant 消息置 failed
+调用超时 / 网络异常 | 沿用 V3.0 的超时与重试参数；仍失败返回 502xx，assistant 消息置 failed，用户可凭同一 request_id 安全重试
+返回内容不合规 | 结构校验失败时丢弃结果，记录日志，assistant 消息置 failed，不写画像
+服务整体不可用 | 创作提交、互评、资料、测评、画像查看保持可用；仅 AI 问答与辅助创作入口置灰
+===END TABLE===
+===TABLE index 23 rows=6 cols=3 header_rows=[1]===
+功能 | 是否可用 | 表现
+AI 助手问答 | 否 | 入口提示「AI 服务暂不可用，请稍后重试」，已有 failed 消息保留重试入口
+AI 辅助创作 | 否 | 求助按钮置灰，不影响作品编辑与提交
+作品提交 / 互评 / 资料 / 测评 / 成绩查询 | 是 | 正常可用
+个人画像查看 | 是 | 展示最近一次已生成版本，不触发新分析
+管理后台 | 是 | AI 状态卡片显示异常，其余功能正常
+===END TABLE===
+===TABLE index 24 rows=7 cols=2 header_rows=[1]===
+指标 | 目标
+并发规模 | 按两个专业本科二年级估算，同时在线 ≤ 200 人，峰值 QPS ≤ 50
+常规接口 | P95 响应 < 500 ms（不含大模型调用）
+AI 对话 | 首字响应依赖外部 API；超时与重试参数沿用 V3.0，前端展示等待状态
+草稿实时保存 | 防抖 1.5 s，单次保存 P95 < 300 ms；保存失败静默重试并在本地保留副本
+文件上传 | 单文件默认上限 50 MB，按任务可配置；大文件前端提示压缩
+数据量 | 单学期对话消息预计十万级，按 user_id + created_at 建立索引
+===END TABLE===
+===TABLE index 25 rows=10 cols=2 header_rows=[1]===
+风险 | 措施
+弱口令 | 初始 123456 仅用于首次登录；服务端强制改密拦截 + 字母数字复杂度校验
+越权访问 | 服务端按 JWT 身份过滤；教师叠加课程授权；管理接口角色校验
+SQL 注入 / XSS | SQLAlchemy 参数化查询；前端转义渲染；富文本不开放
+文件攻击 | 扩展名白名单 + MIME 校验 + 重命名存储 + 目录不可执行
+文件下载 | 全员权限但禁止静态目录直链；JWT 校验 + 下载行为审计 + 基础频率限制
+密钥泄露 | 加密存储、仅服务端解密、日志与响应脱敏、HTTPS 传输
+AI 提示注入 | Skill 约束 + 后端输出结构校验 + 不授予模型数据写入权限
+匿名性破坏 | 匿名互评在服务端裁剪作者字段，不依赖前端隐藏
+重复请求 | AI 对话 request_id 幂等；提交/评分以业务唯一键 + 事务防重
+===END TABLE===
+===TABLE index 26 rows=4 cols=3 header_rows=[1]===
+环境 | 用途 | 数据
+开发 | 本地编码与自测 | 构造数据，初始学号 20260001 起，密码 123456
+测试 / 演示 | 联调、课程验收演示 | 脱敏样例数据，含演示用作品与互评记录
+生产 | 正式授课使用 | 教师导入的真实学生名单
+===END TABLE===
+===TABLE index 27 rows=8 cols=4 header_rows=[1]===
+组件 | 部署方式 | 端口 / 路径 | 说明
+Nginx | 宿主机 | 443 / 80 | HTTPS 终止、静态资源、反向代理
+admin-web | 静态构建产物 | / | Vue 3 打包 dist
+FastAPI | Uvicorn 单 worker | 127.0.0.1:8000 | 仅本机监听，由 Nginx 代理；禁止 --workers > 1
+Worker | 独立进程（单实例） | — | 领取 async_task，与 Web 进程分离，可单独重启
+MySQL | 宿主机 / 容器 | 127.0.0.1:3306 | 禁止公网访问
+文件目录 | 本地磁盘 | /data/uploads | 定期备份，不对外直出
+微信小程序 | 微信平台 | — | 配置服务器域名 request / uploadFile / downloadFile 合法域名
+===END TABLE===
+===TABLE index 28 rows=10 cols=3 header_rows=[1]===
+配置项 | 来源 | 示例 / 说明
+DATABASE_URL | .env | mysql+pymysql://user:pwd@127.0.0.1:3306/new_media_platform
+JWT_SECRET / JWT_EXPIRE | .env | 随机高强度密钥；学生 7 天、后台 8 小时
+UPLOAD_DIR / MAX_UPLOAD_MB | .env | /data/uploads；默认 50
+AI_API_KEY / AI_BASE_URL / AI_MODEL | 数据库 ai_config | 后台配置，加密存储，支持连接测试
+SKILL_PATH | .env | backend/skills/xiaoxin/skill.md（含画像评分锚点）
+DEFAULT_STUDENT_PASSWORD | 代码常量 | 123456，仅用于创建与重置
+PASSWORD_MIN_LEN / PASSWORD_REGEX | 代码常量 | 8—20 位，至少 1 个字母 + 1 个数字
+DRAFT_AUTOSAVE_DEBOUNCE_MS / DRAFT_TEXT_MAX_LEN | 代码常量 | 1500 / 2000（仅正文纯文本）
+WORKER_POLL_INTERVAL / TASK_MAX_RETRY | .env | Worker 轮询间隔与任务最大重试次数
+===END TABLE===
+===TABLE index 29 rows=10 cols=4 header_rows=[1]===
+风险 | 影响 | 概率 | 对策
+API Key 未配置或额度不足 | AI 功能不可用 | 中 | 连接测试 + 状态卡片 + 主流程降级
+大模型输出不合规或幻觉 | 画像失真、误导学生 | 中 | Skill 评分锚点约束 + 结构化校验 + 教师复核 + 证据追溯
+画像证据不足 | 五维显示不全 | 高 | 显示「数据不足 / 待观察」，禁止虚构分数
+互评分配不均或恶意评分 | 互评结果不公平 | 中 | 均衡分配 + 教师仲裁 + 驳回与独立申诉处理
+初始弱口令未修改 | 账号被冒用 | 中 | 服务端强制改密拦截 + 字母数字复杂度 + 后台查看改密状态
+异步任务在多 Worker 下重复/丢失 | 画像不更新、任务堆积 | 中 | 持久化任务表 + 独立 Worker 领取 + 心跳与幂等键
+草稿意外退出丢失 | 学生重做编辑内容 | 中 | 实时保存 + 本地缓存 + 恢复提示 + 版本乐观锁
+一周交付周期紧张 | 部分展示功能不完善 | 高 | 按 SRS 9.2 三档优先级裁剪，保证第一优先级
+文件上传滥用 | 磁盘占满 / 安全风险 | 低 | 大小与类型限制、目录配额、下载审计
+===END TABLE===
+===TABLE index 30 rows=9 cols=4 header_rows=[1]===
+编号 | 事项 | 建议默认值 | 确认方
+Q1 | 单文件上传上限 | 50 MB | 任课教师
+Q2 | 互评每人评阅份数 | 3 份 | 任课教师
+Q3 | 画像累计有效对话阈值 | 5 轮有效对话或教师手动触发 | 任课教师
+Q4 | 学生对话与画像数据保留期限 | 课程结束后一学期 | 客户方 / 校方
+Q5 | 大模型服务商与模型名称 | 以 API Key 实际支持为准 | 教师
+Q6 | 总成绩加权规则 | 各测评任务等权；如需差异权重由教师在任务上配置 | 任课教师
+Q7 | 草稿快照保留份数与 TTL | 最近 5 版 / 30 天 | 项目组
+Q8 | 相对 SRS 基线追加的 7 张表（含 V3.0 已有的 file_meta）是否同步写入 SRS V3.1 | 建议在 SRS 下一版登记，本版以附录形式说明 | 客户方
+===END TABLE===
+===TABLE index 31 rows=21 cols=4 header_rows=[1]===
+SRS 章节 / 来源 | 需求要点 | HLD 章节 | 承载模块
+3.1 登录 | 学号 + 123456、改密、禁用、复杂度、首次强制改密 | 5.1 / 8.1 / 9.2 | AuthService
+优化 · 账号密码 | 找回密码与修改密码双入口 | 5.1 / 8.1 | AuthService
+3.2 首页 | 五个入口、学习信息、通知 | 4.1 / 4.2 | 小程序首页 + 聚合接口
+3.3 AI 助手 | 问答、案例、多轮、历史会话、失败重试 | 5.2 / 7.3 / 8.2 | ChatService / SkillService / AIGateway
+3.4 画像 | 五维、证据、可信度、成长记录、评分锚点 | 5.3 / 6.3 / 6.5 | PortraitService
+3.5 课程资料 | 章节浏览、下载、人工上传 | 5.6 / 5.7 | CourseService / FileService
+3.6 测评任务 | 任务、提交、成绩、题库关联、与画像隔离 | 5.6 / 6.2 | CourseService
+优化 · 个人中心 | 总成绩、现有成绩查询；移除教师画像 | 2.1 / 4.2 / 4.3 / 5.6 | CourseService
+3.7 AI 实训创作 | 创作任务、草稿实时保存、作品版本、AI 辅助与声明 | 5.4 / 8.3 / 6.3 | CreationService / FileService
+优化 · 教案/草稿 | 实时保存、2000 字文本校验、附件独立校验 | 5.4 / 8.3 | CreationService / FileService
+3.8 作品互评 | 规则、分配、评分、匿名、结果、申诉 | 5.5 / 8.4 / 6.5 | ReviewService
+3.9 我的页面 | 个人信息、入口、成绩、改密、退出 | 4.2 / 5.1 | AuthService / CourseService
+4.1 后台登录 | JWT、统一 teacher 角色、改密 | 4.5 / 5.1 | AuthService
+4.3 学生账号 | 学号导入、重置 123456、找回申请处理 | 5.1 / 8.1 | AuthService
+4.4—4.8 教学管理 | 课程、资料、测评、题库、对话与画像 | 5.6 / 5.3 | CourseService / PortraitService
+4.9 API Key | 密钥配置、测试、停用、加密 | 5.8 / 9.2 | AIConfigService / AIGateway
+4.10—4.11 创作互评管理 | 任务、作品版本、反馈、仲裁、发布、导出 | 5.4 / 5.5 | CreationService / ReviewService
+第五章 Skill | 身份 / 输入 / 输出 / 约束 / 引用 / 功能 / 评分锚点 | 5.2 / 2.3 / 9.2 | SkillService
+第六章 数据库 | 25 张基线业务表 + 4 张新增业务表 + 3 张实现级支撑表 = 32 张物理表 | 6.2 / 6.4 | 全部服务
+第七章 API | 认证 / AI / 画像 / 资料 / 测评 / 管理 / 创作互评 / 任务 | 第七章 | 接口层
+===END TABLE===
+===TABLE index 32 rows=15 cols=4 header_rows=[1]===
+编号 | 整改事项 | 处置口径 | 本版落地位置
+1 | 微信小程序请求层适配 | 解决 | 3.2 / 3.4 / 10.2；详细设计 2.6
+2 | AI 消息保存与失败处理矛盾 | 解决 | 2.2 / 3.5 / 5.2 / 7.4 / 8.2；详细设计 5.3 / 6.2
+3 | AI 请求超时参数不一致 | 本轮不调整 | 沿用 V3.0；见 7.4 说明
+4 | 画像评分逻辑不完整 | 用 Skill 约束大模型 | 2.3 / 5.2 / 5.3 / 6.3；详细设计 4.8 / 6.3
+5 | 互评分配算法约束 | 本轮不调整 | 沿用 V3.0 6.5
+6 | 互评统计迭代器问题 | 优化 | 5.5；详细设计 6.6
+7 | 测评任务与题库关联表 | 优化 | 5.6 / 6.2；详细设计 4.3
+8 | 互评申诉独立数据结构 | 优化 | 5.5 / 8.4 / 6.2；详细设计 4.3 / 5.7
+9 | 作品重新提交覆盖历史版本 | 解决 | 3.5 / 5.4 / 6.3 / 8.3；详细设计 4.3 / 6.4
+10 | 异步任务与多 Worker 冲突 | 解决 | 3.2 / 9.3 / 10.2；详细设计 3.6 / 11.1
+11 | 文件下载鉴权补全 | 全员可下载 | 4.5 / 5.7 / 6.5；详细设计 6.7
+12 | 教师、管理员权限统一 | 教师即管理员 | 4.3 / 4.5 / 5.8；详细设计 5.10 / 8.2
+13 | 数据删除后画像历史残留 | 有必要加 | 5.3 / 6.1 / 6.5；详细设计 6.8
+14 | API 接口合同完善 | 详细设计需加厚 | 第七章；详细设计第五章逐接口合同
+===END TABLE===
+===TABLE index 33 rows=8 cols=3 header_rows=[1]===
+文档 | 作用 | 状态
+软件需求规格说明书 V3.0 | 定义「做什么」，客户确认版 | 已确认
+总体设计说明书 V3.1（本文） | 定义「怎么组织」，架构与边界 | 整改修订版
+详细设计说明书 V3.1 | 定义「怎么实现」，字段、接口、流程、算法与接口合同 | 配套输出
+整改事项处置对照表 V3.1 | 逐条记录 14 项整改的处置口径、落地位置与修改要点 | 配套输出
+API 接口文档 / OpenAPI | 由 FastAPI 生成并与 LLD 第五章对齐 | 开发中同步
+数据库设计说明 / schema.sql | 32 张物理表的建库脚本 | 开发中同步
+测试报告 / 部署说明 | 验收与上线材料 | 交付阶段输出
+===END TABLE===

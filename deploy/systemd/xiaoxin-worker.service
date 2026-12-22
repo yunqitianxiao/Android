@@ -1,0 +1,21 @@
+[Unit]
+Description=小新平台异步任务 Worker
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=xiaoxin
+Group=xiaoxin
+WorkingDirectory=__APP_DIR__/backend
+ExecStart=__APP_DIR__/.venv/bin/python -m app.workers.task_worker --worker-id worker-1
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=__APP_DIR__/backend/uploads
+
+[Install]
+WantedBy=multi-user.target
