@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小新 · 新媒体概论 AI 实训创作与作品互评平台 — 前端演示</title>
+<style>
+:root{
+  --brand:#5B6CFF; --brand2:#8A5CF6; --grad:linear-gradient(135deg,#5B6CFF 0%,#8A5CF6 100%);
+  --ink:#20242E; --muted:#8A93A6; --line:#E8EBF3; --bg:#F3F5FA; --card:#FFFFFF;
+  --ok:#12B76A; --warn:#F59E0B; --bad:#F04438; --info:#2E90FA;
+  --navy:#141A2B; --navy2:#1D2540;
+  --r-lg:16px; --r-md:12px; --r-sm:8px;
+  --sh:0 2px 12px rgba(24,32,64,.07);
+  --sh-lg:0 12px 40px rgba(24,32,64,.14);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+}
+button{font-family:inherit;border:none;cursor:pointer;background:none}
+input,textarea,select{font-family:inherit;outline:none}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:#C9CFDD;border-radius:3px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ============ 顶部导航 ============ */
+.topbar{
+  height:58px;background:#fff;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:14px;padding:0 22px;position:sticky;top:0;z-index:50;
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .logo{
+  width:34px;height:34px;border-radius:10px;background:var(--grad);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;
+  box-shadow:0 4px 12px rgba(91,108,255,.35);
+}
+.brand .bt{line-height:1.15}
+.brand .bt b{font-size:15px;letter-spacing:.5px}
+.brand .bt span{display:block;font-size:10.5px;color:var(--muted);letter-spacing:.4px}
+.seg{
+  margin-left:auto;display:flex;background:#EEF0F7;border-radius:10px;padding:3px;
+}
+.seg button{
+  padding:6px 16px;border-radius:8px;font-size:13px;color:var(--muted);font-weight:600;transition:.18s;
+}
+.seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 6px rgba(24,32,64,.12)}
+.docver{font-size:11px;color:var(--muted)}
+@media(max-width:860px){.docver{display:none}}
+
+/* ============ 舞台 ============ */
+.stage{display:none}
+.stage.on{display:flex}
+#stageStudent{
+  gap:22px;justify-content:center;align-items:flex-start;padding:20px 16px 30px;flex-wrap:wrap;
+}
+.side{width:236px;flex-shrink:0;position:sticky;top:78px}
+@media(max-width:1180px){.side{display:none}}
+.side h4{
+  font-size:11px;color:var(--muted);letter-spacing:2px;margin:0 0 8px 4px;font-weight:600;
+}
+.pagelist{background:#fff;border-radius:var(--r-md);box-shadow:var(--sh);overflow:hidden;margin-bottom:16px}
+.pagelist button{
+  display:flex;width:100%;text-align:left;gap:8px;align-items:center;padding:9px 12px;font-size:12.5px;
+  color:#4A5164;border-left:3px solid transparent;transition:.15s;
+}
+.pagelist button:hover{background:#F6F7FD}
+.pagelist button.on{background:#EEF0FF;color:var(--brand);border-left-color:var(--brand);font-weight:600}
+.pagelist button i{font-style:normal;font-size:10px;color:#A6AEBF;width:86px;flex-shrink:0;font-family:ui-monospace,monospace}
+.notecard{background:#fff;border-radius:var(--r-md);box-shadow:var(--sh);padding:14px 15px}
+.notecard h5{font-size:13px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.notecard h5 .dot{width:7px;height:7px;border-radius:50%;background:var(--grad)}
+.notecard li{
+  list-style:none;font-size:12px;color:#5A6172;line-height:1.55;padding:7px 0 7px 14px;position:relative;
+  border-bottom:1px dashed var(--line);
+}
+.notecard li:last-child{border-bottom:none}
+.notecard li::before{content:"";position:absolute;left:0;top:13px;width:5px;height:5px;border-radius:50%;background:var(--brand);opacity:.5}
+.notecard li b{color:var(--brand);font-weight:600}
+.notecard li code{font-family:ui-monospace,monospace;font-size:10.5px;background:#EEF0F7;padding:1px 5px;border-radius:4px;color:#4A5164}
+
+/* ============ 手机 ============ */
+.phone{
+  width:375px;height:min(812px,calc(100vh - 118px));min-height:560px;
+  background:#0E1118;border-radius:46px;padding:10px;box-shadow:var(--sh-lg);flex-shrink:0;
+}
+.phone-inner{
+  width:100%;height:100%;background:var(--bg);border-radius:37px;overflow:hidden;position:relative;
+  display:flex;flex-direction:column;
+}
+.pstatus{
+  height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;
+  padding:0 26px;font-size:12px;font-weight:600;background:transparent;position:relative;z-index:5;
+}
+.pstatus .notch{
+  position:absolute;left:50%;top:8px;transform:translateX(-50%);width:110px;height:22px;background:#0E1118;border-radius:12px;
+}
+.pscreen{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.pbody{flex:1;overflow-y:auto;overflow-x:hidden;animation:pgin .28s ease}
+@keyframes pgin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* 手机内页面通用 */
+.phead{
+  position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);
+  display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);
+}
+.phead .back{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#4A5164;font-size:16px}
+.phead .back:hover{background:#EEF0F7}
+.phead h3{font-size:15.5px;font-weight:700}
+.phead .sub{font-size:10.5px;color:var(--muted);font-weight:400;margin-top:1px}
+.phead .act{margin-left:auto;font-size:12.5px;color:var(--brand);font-weight:600}
+.pg{padding:14px 14px 24px}
+.scard{
+  background:#fff;border-radius:var(--r-lg);box-shadow:var(--sh);padding:14px 15px;margin-bottom:12px;
+}
+.chip{
+  display:inline-flex;align-items:center;gap:4px;font-size:10.5px;padding:2.5px 9px;border-radius:20px;
+  background:#EEF0F7;color:#5A6172;font-weight:600;
+}
+.chip.ok{background:#E7F8F0;color:#0E9355}
+.chip.warn{background:#FEF4E2;color:#B25E09}
+.chip.bad{background:#FDECEC;color:#D92D20}
+.chip.info{background:#E8F3FF;color:#1570CD}
+.chip.brand{background:#EEF0FF;color:var(--brand)}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.small{font-size:11.5px;color:var(--muted)}
+.xsmall{font-size:10.5px;color:var(--muted)}
+
+/* tabbar */
+.tabbar{
+  flex-shrink:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);display:flex;padding:6px 4px 8px;
+}
+.tabbar button{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:#9AA1B2;padding:3px 0;
+}
+.tabbar button svg{width:22px;height:22px}
+.tabbar button.on{color:var(--brand)}
+.tabbar button .bdg{
+  position:absolute;transform:translate(14px,-2px);background:var(--bad);color:#fff;font-size:9px;
+  min-width:15px;height:15px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px;
+}
+
+/* 按钮 */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border-radius:12px;font-size:14px;font-weight:600;padding:12px 18px;transition:.18s;
+}
+.btn.primary{background:var(--grad);color:#fff;box-shadow:0 6px 16px rgba(91,108,255,.32)}
+.btn.primary:active{transform:scale(.98)}
+.btn.ghost{background:#EEF0F7;color:#4A5164}
+.btn.mini{padding:7px 13px;font-size:12px;border-radius:9px}
+.btn.danger{background:#FDECEC;color:#D92D20}
+.btn.okbtn{background:#E7F8F0;color:#0E9355}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+
+/* 表单 */
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;color:#5A6172;margin-bottom:6px;font-weight:600}
+.field input,.field textarea,.field select{
+  width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:14px;background:#FAFBFE;transition:.15s;
+}
+.field input:focus,.field textarea:focus{border-color:var(--brand);background:#fff}
+.field textarea{resize:none;line-height:1.6}
+.fhint{font-size:10.5px;color:var(--muted);margin-top:5px}
+.fhint.bad{color:var(--bad)}
+
+/* ============ 登录页 ============ */
+.login-hero{
+  background:var(--grad);border-radius:0 0 30px 30px;padding:34px 22px 30px;color:#fff;position:relative;overflow:hidden;
+}
+.login-hero::after{
+  content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.12);
+}
+.login-hero::before{
+  content:"";position:absolute;right:20px;bottom:-60px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.08);
+}
+.login-hero .mascot{
+  width:58px;height:58px;border-radius:18px;background:rgba(255,255,255,.2);backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:14px;border:1px solid rgba(255,255,255,.3);
+}
+.login-hero h1{font-size:21px;letter-spacing:.5px}
+.login-hero p{font-size:11.5px;opacity:.82;margin-top:6px;letter-spacing:1.5px}
+
+/* 首页 */
+.home-hero{
+  background:var(--grad);padding:20px 16px 56px;color:#fff;border-radius:0 0 26px 26px;position:relative;
+}
+.home-hero .hi{font-size:11px;opacity:.8;letter-spacing:.5px}
+.home-hero h2{font-size:19px;margin-top:3px}
+.home-hero .meta{font-size:11px;opacity:.85;margin-top:5px}
+.studycard{
+  background:#fff;border-radius:var(--r-lg);box-shadow:var(--sh);margin:-42px 14px 12px;padding:14px;position:relative;
+}
+.studycard .strow{display:flex;justify-content:space-between}
+.studycard .st{flex:1;text-align:center;padding:4px 0}
+.studycard .st b{display:block;font-size:17px}
+.studycard .st span{font-size:10px;color:var(--muted)}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.g5{
+  background:#fff;border-radius:14px;box-shadow:var(--sh);padding:12px 4px 9px;text-align:center;transition:.15s;border:1px solid transparent;
+}
+.g5:active{transform:scale(.95)}
+.g5 .ic{
+  width:38px;height:38px;margin:0 auto 6px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+}
+.g5 .ic svg{width:20px;height:20px}
+.g5 span{font-size:10px;color:#4A5164;display:block}
+.g5 .bdg{
+  display:inline-block;background:var(--bad);color:#fff;font-size:8.5px;border-radius:8px;padding:0 5px;height:13px;line-height:13px;
+  margin-top:2px;
+}
+.ic.c1{background:#EEF0FF;color:#5B6CFF}
+.ic.c2{background:#E7F8F0;color:#0E9355}
+.ic.c3{background:#FEF0E6;color:#DD6B08}
+.ic.c4{background:#E8F3FF;color:#1570CD}
+.ic.c5{background:#F4EAFE;color:#8A5CF6}
+
+/* 通知 */
+.notice{display:flex;gap:10px;padding:10px 2px;border-bottom:1px dashed var(--line)}
+.notice:last-child{border-bottom:none}
+.notice .nd{width:6px;height:6px;border-radius:50%;background:var(--warn);margin-top:6px;flex-shrink:0}
+.notice .nd.ok{background:var(--ok)}
+
+/* AI 对话 */
+.chatwrap{display:flex;flex-direction:column;height:100%;background:#F6F7FC}
+.chathead{
+  background:var(--grad);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0;
+}
+.chathead .avatar{
+  width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);
+  display:flex;align-items:center;justify-content:center;font-size:17px;
+}
+.chathead b{font-size:14.5px;display:block}
+.chathead span{font-size:10px;opacity:.8}
+.chatbody{flex:1;overflow-y:auto;padding:14px 12px}
+.bub{display:flex;gap:8px;margin-bottom:14px;animation:pgin .25s ease}
+.bub .av{
+  width:32px;height:32px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;
+}
+.bub.user{flex-direction:row-reverse}
+.bub.user .av{background:var(--grad);color:#fff;font-size:11px;font-weight:700}
+.bub.ai .av{background:#fff;box-shadow:var(--sh)}
+.bub .bd{max-width:75%}
+.bub .btxt{
+  background:#fff;border-radius:4px 16px 16px 16px;padding:10px 13px;font-size:13.5px;line-height:1.65;box-shadow:var(--sh);
+  word-break:break-word;white-space:pre-wrap;
+}
+.bub.user .btxt{background:var(--grad);color:#fff;border-radius:16px 4px 16px 16px}
+.bub .bmeta{font-size:9.5px;color:#A6AEBF;margin-top:4px;padding:0 4px;font-family:ui-monospace,monospace}
+.bub .errbox{
+  margin-top:6px;background:#FDECEC;border:1px solid #F5C6C2;border-radius:10px;padding:8px 10px;font-size:11px;color:#B42318;
+}
+.bub .errbox .rid{font-family:ui-monospace,monospace;font-size:9.5px;color:#D92D20;opacity:.75;display:block;margin-top:2px}
+.typing{display:inline-flex;gap:4px;padding:4px 2px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--brand);opacity:.4;animation:tp 1s infinite}
+.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes tp{0%,100%{opacity:.25;transform:none}50%{opacity:1;transform:translateY(-3px)}}
+.evtag{
+  display:inline-flex;align-items:center;gap:4px;font-size:9.5px;color:#0E9355;background:#E7F8F0;border-radius:6px;
+  padding:2px 7px;margin-top:5px;font-weight:600;
+}
+.chatinput{
+  flex-shrink:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;align-items:flex-end;
+}
+.chatinput textarea{
+  flex:1;border:1.5px solid var(--line);border-radius:14px;padding:9px 12px;font-size:13.5px;height:42px;max-height:90px;
+  resize:none;background:#FAFBFE;line-height:1.5;
+}
+.chatinput textarea:focus{border-color:var(--brand);background:#fff}
+.sendbtn{
+  width:42px;height:42px;border-radius:14px;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 12px rgba(91,108,255,.35);flex-shrink:0;
+}
+.sendbtn:disabled{opacity:.4;box-shadow:none}
+.sendbtn svg{width:19px;height:19px}
+.convdrawer{
+  position:absolute;inset:0;background:rgba(20,26,43,.45);z-index:30;display:none;animation:pgin .2s;
+}
+.convdrawer.on{display:block}
+.convpanel{
+  position:absolute;top:0;bottom:0;left:0;width:76%;background:#fff;padding:16px 12px;overflow-y:auto;
+  border-radius:0 18px 18px 0;box-shadow:var(--sh-lg);
+}
+.convi{
+  padding:11px 12px;border-radius:12px;margin-bottom:8px;border:1.5px solid var(--line);cursor:pointer;transition:.15s;
+}
+.convi:hover{border-color:var(--brand)}
+.convi.on{border-color:var(--brand);background:#EEF0FF}
+.convi b{font-size:12.5px;display:block;margin-bottom:3px}
+.convi span{font-size:10px;color:var(--muted)}
+
+/* 创作编辑 */
+.editor{
+  width:100%;min-height:200px;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:13.5px;
+  line-height:1.7;background:#FAFBFE;resize:vertical;
+}
+.editor:focus{border-color:var(--brand);background:#fff}
+.counter{
+  text-align:right;font-size:10.5px;color:var(--muted);margin-top:5px;font-family:ui-monospace,monospace;
+}
+.counter.bad{color:var(--bad);font-weight:700}
+.savetag{
+  display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:#0E9355;background:#E7F8F0;
+  border-radius:8px;padding:3px 9px;font-weight:600;
+}
+.savetag.pulse{animation:sv .6s}
+@keyframes sv{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+.fileitem{
+  display:flex;align-items:center;gap:10px;background:#F6F7FC;border-radius:11px;padding:9px 12px;margin-bottom:7px;
+}
+.fileitem .fic{width:32px;height:32px;border-radius:9px;background:#E8F3FF;color:#1570CD;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.vtimeline{position:relative;padding-left:18px}
+.vtimeline::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.vt{position:relative;padding:0 0 14px}
+.vt::before{content:"";position:absolute;left:-17.5px;top:4px;width:9px;height:9px;border-radius:50%;background:#fff;border:2.5px solid var(--brand)}
+.vt.old::before{border-color:#C9CFDD}
+.vt b{font-size:12.5px}
+.vt .vdesc{font-size:11px;color:#5A6172;margin-top:3px;line-height:1.5}
+
+/* 互评 */
+.dimrow{
+  display:flex;align-items:center;justify-content:space-between;padding:11px 2px;border-bottom:1px dashed var(--line);
+}
+.dimrow:last-child{border-bottom:none}
+.dimrow .dn b{font-size:13px;display:block}
+.dimrow .dn span{font-size:10px;color:var(--muted)}
+.stars{display:flex;gap:4px}
+.stars button{
+  width:30px;height:30px;border-radius:9px;background:#EEF0F7;font-size:13px;color:#9AA1B2;font-weight:700;transition:.12s;
+}
+.stars button.on{background:var(--grad);color:#fff;box-shadow:0 3px 8px rgba(91,108,255,.3)}
+.davg{display:flex;align-items:center;gap:10px;padding:8px 0}
+.davg .dname{font-size:12px;width:86px;flex-shrink:0;color:#4A5164}
+.davg .dbar{flex:1;height:7px;background:#EEF0F7;border-radius:4px;overflow:hidden}
+.davg .dbar i{display:block;height:100%;background:var(--grad);border-radius:4px}
+.davg .dval{font-size:12px;font-weight:700;width:26px;text-align:right}
+
+/* 课程/测评 */
+.chap{
+  background:#fff;border-radius:var(--r-md);box-shadow:var(--sh);margin-bottom:10px;overflow:hidden;
+}
+.chaph{
+  display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;
+}
+.chaph .cno{
+  width:30px;height:30px;border-radius:10px;background:#EEF0FF;color:var(--brand);display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;flex-shrink:0;
+}
+.mat{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px dashed var(--line)}
+.mat .fic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.f-t{background:#FDECEC;color:#D92D20}.f-p{background:#FEF0E6;color:#DD6B08}.f-w{background:#E8F3FF;color:#1570CD}.f-z{background:#E7F8F0;color:#0E9355}
+.asst{
+  background:#fff;border-radius:var(--r-md);box-shadow:var(--sh);padding:13px 14px;margin-bottom:10px;display:flex;align-items:center;gap:12px;
+}
+.asst .score{
+  width:52px;height:52px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;
+}
+.asst .score b{font-size:17px;line-height:1}
+.asst .score span{font-size:8px;opacity:.75;margin-top:2px}
+
+/* 画像 */
+.portrait-hero{
+  background:linear-gradient(150deg,#1D2540 0%,#2A3460 55%,#5B6CFF 130%);border-radius:0 0 26px 26px;color:#fff;padding:18px 16px 18px;
+}
+.radwrap{display:flex;justify-content:center;margin:8px 0 4px}
+.dimcard{border-left:3.5px solid var(--brand)}
+.dimcard.null{border-left-color:#C9CFDD}
+.confbar{height:5px;background:#EEF0F7;border-radius:3px;overflow:hidden;margin-top:6px}
+.confbar i{display:block;height:100%;background:var(--grad)}
+.evline{
+  display:flex;gap:8px;font-size:11px;color:#5A6172;padding:7px 10px;background:#F6F7FC;border-radius:9px;margin-top:7px;line-height:1.5;
+}
+.evline .lv{
+  flex-shrink:0;background:#fff;border-radius:5px;padding:0 6px;height:17px;line-height:17px;font-size:9.5px;font-weight:700;color:var(--brand);
+  border:1px solid #DDE3F5;
+}
+
+/* 个人中心 */
+.ucard{
+  background:var(--grad);border-radius:var(--r-lg);padding:18px;color:#fff;margin-bottom:12px;position:relative;overflow:hidden;
+}
+.ucard::after{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.1)}
+.gpa{font-size:34px;font-weight:800;line-height:1}
+.menuitem{
+  display:flex;align-items:center;gap:12px;background:#fff;border-radius:var(--r-md);box-shadow:var(--sh);padding:13px 14px;margin-bottom:9px;cursor:pointer;
+}
+.menuitem .mi{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.menuitem .arr{margin-left:auto;color:#C9CFDD}
+
+/* ============ 管理后台 ============ */
+#stageAdmin{align-items:stretch;flex-direction:column}
+.admin{display:flex;min-height:calc(100vh - 58px)}
+.aside{
+  width:216px;flex-shrink:0;background:var(--navy);color:#B7BFD4;padding:18px 12px;display:flex;flex-direction:column;gap:2px;
+}
+@media(max-width:900px){.aside{width:64px}.aside .atext,.aside .agroup{display:none}}
+.aside .abrand{display:flex;align-items:center;gap:9px;padding:0 8px 16px}
+.aside .abrand .logo{width:30px;height:30px;border-radius:9px;background:var(--grad);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px}
+.aside .abrand b{font-size:14px;color:#fff}
+.agroup{font-size:10px;letter-spacing:2px;color:#5F6A85;padding:14px 10px 6px}
+.anav{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;font-size:13px;cursor:pointer;transition:.15s;color:#B7BFD4;
+}
+.anav:hover{background:var(--navy2);color:#fff}
+.anav.on{background:var(--grad);color:#fff;box-shadow:0 4px 14px rgba(91,108,255,.4)}
+.anav svg{width:16px;height:16px;flex-shrink:0}
+.anav .bdg{margin-left:auto;background:var(--bad);color:#fff;font-size:9.5px;border-radius:8px;padding:1px 6px;font-weight:700}
+.amain{flex:1;background:var(--bg);padding:20px 24px;overflow-x:auto}
+.abar{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.abar h2{font-size:19px;font-weight:700}
+.abar .crumb{font-size:12px;color:var(--muted)}
+.abar .right{margin-left:auto;display:flex;gap:10px}
+
+/* 管理端组件 */
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:14px;margin-bottom:16px}
+.stat{
+  background:#fff;border-radius:var(--r-lg);box-shadow:var(--sh);padding:16px 17px;position:relative;overflow:hidden;
+}
+.stat::after{content:"";position:absolute;right:-22px;top:-22px;width:80px;height:80px;border-radius:50%;background:var(--bg);opacity:.6}
+.stat .sic{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;position:relative;z-index:1}
+.stat .sic svg{width:18px;height:18px}
+.stat b{font-size:24px;display:block;position:relative;z-index:1;line-height:1.1}
+.stat span{font-size:11.5px;color:var(--muted);position:relative;z-index:1}
+.stat .sub{font-size:10px;color:var(--muted);margin-top:4px;position:relative;z-index:1}
+.panelgrid{display:grid;grid-template-columns:1.55fr 1fr;gap:14px}
+@media(max-width:1100px){.panelgrid{grid-template-columns:1fr}}
+.panel{background:#fff;border-radius:var(--r-lg);box-shadow:var(--sh);padding:16px 18px}
+.panel h4{font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.panel .psub{font-size:11px;color:var(--muted);margin-bottom:12px}
+.bchart .bc{display:flex;align-items:center;gap:10px;padding:7px 0}
+.bchart .bname{font-size:12px;width:96px;color:#4A5164;flex-shrink:0}
+.bchart .btrack{flex:1;height:9px;background:#EEF0F7;border-radius:5px;overflow:hidden}
+.bchart .btrack i{display:block;height:100%;border-radius:5px;background:var(--grad);transition:width .6s ease}
+.bchart .bval{font-size:12px;font-weight:700;width:30px;text-align:right}
+.feed{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.feed:last-child{border:none}
+.feed .fd{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.feed .ft{color:#A6AEBF;font-size:10.5px;margin-top:2px}
+.feed b{font-weight:600}
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tbl th{
+  text-align:left;font-size:11px;color:var(--muted);font-weight:600;padding:9px 10px;border-bottom:1.5px solid var(--line);white-space:nowrap;
+}
+table.tbl td{padding:10px;border-bottom:1px solid #F0F2F7;vertical-align:middle}
+table.tbl tr:hover td{background:#FAFBFE}
+.tblwrap{overflow-x:auto}
+.tb{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 10px;border-radius:7px;font-weight:600;cursor:pointer}
+.tb.brand{background:#EEF0FF;color:var(--brand)}
+.tb.ghost{background:#EEF0F7;color:#5A6172}
+.tb.danger{background:#FDECEC;color:#D92D20}
+.tb.ok{background:#E7F8F0;color:#0E9355}
+.keymask{
+  font-family:ui-monospace,monospace;background:#0E1118;color:#7EE787;border-radius:10px;padding:12px 14px;font-size:13px;
+  letter-spacing:1px;display:flex;align-items:center;gap:10px;
+}
+.keymask .kd{width:8px;height:8px;border-radius:50%;background:#12B76A;box-shadow:0 0 8px #12B76A}
+.appealcard{border:1.5px solid var(--line);border-radius:var(--r-md);padding:13px 14px;margin-bottom:10px}
+.appealcard .ar{font-size:12.5px;line-height:1.6;color:#3A4152;margin:6px 0 10px;background:#FAFBFE;border-radius:9px;padding:9px 11px}
+
+/* toast / modal */
+#toast{
+  position:fixed;left:50%;top:76px;transform:translateX(-50%) translateY(-16px);z-index:200;
+  background:rgba(20,26,43,.92);color:#fff;font-size:13px;padding:10px 18px;border-radius:12px;box-shadow:var(--sh-lg);
+  opacity:0;pointer-events:none;transition:.25s;max-width:80vw;text-align:center;
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{background:rgba(18,183,106,.94)}
+#toast.bad{background:rgba(240,68,56,.94)}
+.modal{
+  position:fixed;inset:0;background:rgba(15,18,28,.5);z-index:150;display:none;align-items:center;justify-content:center;padding:20px;
+}
+.modal.on{display:flex}
+.mbox{
+  background:#fff;border-radius:18px;padding:22px;width:min(430px,92vw);box-shadow:var(--sh-lg);animation:mup .22s ease;
+  max-height:86vh;overflow-y:auto;
+}
+@keyframes mup{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.mbox h3{font-size:16px;margin-bottom:8px}
+.mbox .mdesc{font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:14px}
+.mrow{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+
+/* footer */
+.pagefoot{
+  text-align:center;font-size:11px;color:#A6AEBF;padding:18px;line-height:1.8;
+}
+.pagefoot b{color:#8A93A6}
+</style>
+</head>
+<body>
+
+<!-- ================= 顶部 ================= -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">新</div>
+    <div class="bt"><b>小新 · XIAOXIN</b><span>NEW MEDIA AI STUDIO</span></div>
+  </div>
+  <span class="docver">依据《总体设计说明书 V3.1》《详细设计说明书 V3.1》· 前端演示</span>
+  <div class="seg">
+    <button id="segStudent" class="on" onclick="setMode('student')">学生端 · 小程序</button>
+    <button id="segAdmin" onclick="setMode('admin')">管理后台 · Web</button>
+  </div>
+</header>
+
+<!-- ================= 学生端舞台 ================= -->
+<section id="stageStudent" class="stage on">
+  <aside class="side">
+    <h4>页面导航 · 13 页</h4>
+    <div class="pagelist" id="pageList"></div>
+    <div class="notecard">
+      <h5><span class="dot"></span><span id="noteTitle">设计要点</span></h5>
+      <ul id="noteList"></ul>
+    </div>
+  </aside>
+
+  <div class="phone">
+    <div class="phone-inner">
+      <div class="pstatus">
+        <span id="clock">15:07</span>
+        <div class="notch"></div>
+        <span style="display:flex;gap:5px;align-items:center">
+          <svg width="15" height="10" viewBox="0 0 15 10" fill="currentColor"><rect x="0" y="6" width="2.5" height="4" rx=".8"/><rect x="4" y="4" width="2.5" height="6" rx=".8"/><rect x="8" y="2" width="2.5" height="8" rx=".8"/><rect x="12" y="0" width="2.5" height="10" rx=".8" opacity=".35"/></svg>
+          <svg width="22" height="11" viewBox="0 0 22 11"><rect x=".5" y=".5" width="18" height="10" rx="2.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="12" height="7" rx="1.5" fill="currentColor"/><rect x="20" y="3.5" width="1.5" height="4" rx=".75" fill="currentColor" opacity=".4"/></svg>
+        </span>
+      </div>
+      <div class="pscreen">
+        <div class="pbody" id="pbody"></div>
+        <div class="tabbar" id="tabbar" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 管理后台舞台 ================= -->
+<section id="stageAdmin" class="stage">
+  <div class="admin">
+    <aside class="aside" id="adminNav"></aside>
+    <main class="amain">
+      <div class="abar">
+        <h2 id="amTitle">仪表盘</h2>
+        <span class="crumb" id="amCrumb">/ 管理后台 · teacher 角色</span>
+        <div class="right">
+          <button class="tb ghost" onclick="toast('GET /api/v1/auth/me · 登录态有效（JWT 8h）','ok')">admin · 课程教师</button>
+        </div>
+      </div>
+      <div id="amain"></div>
+    </main>
+  </div>
+</section>
+
+<div id="toast"></div>
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="mbox" id="mbox"></div>
+</div>
+
+<footer class="pagefoot">
+  <b>小新——新媒体概论 AI 实训创作与作品互评平台</b> · 前端演示 V3.1<br>
+  依据《总体设计说明书 V3.1》与《详细设计说明书 V3.1》开发 · 页面数据为演示 Mock · 学生端 13 页 + 管理后台 15 视图
+</footer>
+
+<script>
+/* ================================================================
+   小新 · 前端演示（单文件）
+   学生端：登录 → 首次强制改密 → 首页 → AI 助手 / 实训创作 / 互评 / 课程 / 测评 / 画像 / 个人中心
+   管理端：仪表盘 / 学生 / 找回申请 / 课程 / 测评 / 创作 / 互评 / 画像 / AI 配置 / 任务监控
+================================================================ */
+const $=s=>document.querySelector(s);
+
+/* ---------- 图标 ---------- */
+const IC={
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.3.9-4.5 4.4 1 6.1-5.5-3-5.5 3 1-6.1L3 9.5l6.3-.9L12 3z"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
+  exam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  radar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7L12 2z"/><path d="M12 8l4.5 2.7v5.5L12 19l-4.5-2.8v-5.5L12 8z"/><circle cx="12" cy="13" r="1.6"/></svg>',
+  back:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>',
+  plus:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  down:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></svg>',
+  dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L19 4m-3.5 3.5L18 10"/></svg>',
+  tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  scale:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7l7-4 7 4"/><path d="M3 13l2-6 2 6a2 2 0 1 1-4 0z"/><path d="M17 13l2-6 2 6a2 2 0 1 1-4 0z"/></svg>',
+};
+
+/* ---------- toast / modal ---------- */
+let _tt=null;
+function toast(msg,type=''){
+  const t=$('#toast');t.textContent=msg;t.className='on '+type;
+  clearTimeout(_tt);_tt=setTimeout(()=>t.className='',2400);
+}
+function openModal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on')}
+
+/* ---------- 模式切换 ---------- */
+function setMode(m){
+  $('#segStudent').classList.toggle('on',m==='student');
+  $('#segAdmin').classList.toggle('on',m==='admin');
+  $('#stageStudent').classList.toggle('on',m==='student');
+  $('#stageAdmin').classList.toggle('on',m==='admin');
+}
+
+/* ================= 学生端数据 ================= */
+const D={
+  profile:{studentId:'20260001',name:'张同学',major:'广播电视编导',className:'编导2401'},
+  study:{days:47,lastChat:'今天 14:20',portraitAt:'11-09 10:00',pendingReview:3,pendingAssess:1,pendingCreate:1},
+  notices:[
+    {t:'第 9 周「AI 实训创作」任务已发布',d:'11-08 09:12',tag:'创作'},
+    {t:'第二次作品互评将于 11-11 23:59 截止',d:'11-07 16:40',tag:'互评'},
+    {t:'期中综合测评成绩评定中，暂未发布',d:'11-06 10:00',tag:'测评'},
+  ],
+  conversations:[
+    {id:12,title:'算法推荐与信息茧房',time:'11-09 14:20',count:6,on:true},
+    {id:9,title:'短视频叙事结构分析',time:'11-07 20:11',count:8},
+    {id:5,title:'媒介伦理：隐私与版权',time:'11-03 15:44',count:4},
+  ],
+  msgs:[
+    {role:'user',content:'算法推荐机制会给新媒体传播带来什么影响？',time:'14:18',status:'success'},
+    {role:'assistant',content:'这是个很值得探讨的问题。算法推荐把「编辑分发」变成了「算法分发」，深刻改变了新媒体生态：\n\n1. 分发效率：内容触达用户的路径更短，长尾内容获得了曝光机会；\n2. 信息茧房：同质化反馈循环可能窄化接触面，形成「回音室」；\n3. 权力转移：平台掌握流量分配权，媒体从「内容为王」走向「内容 + 分发双轮驱动」。\n\n建议结合本章案例「今日头条的推荐机制」思考：算法究竟是中立的工具，还是带着价值预设的守门人？',time:'14:18',status:'success',ev:true},
+    {role:'user',content:'那作为内容创作者，怎么避免自己的观众陷入信息茧房？',time:'14:20',status:'success'},
+    {role:'assistant',content:null,time:'14:20',status:'failed',error_type:'timeout',request_id:'9f1c…e2',ev:false},
+  ],
+  createTasks:[
+    {id:21,title:'短视频《城市声音》策划与脚本',deadline:'11-12 23:59',status:'进行中',max:3,mine:{status:'returned',version:1}},
+    {id:22,title:'H5 互动作品：一份通勤地图报',deadline:'11-08 23:59',status:'已截止',max:2,mine:{status:'submitted',version:2}},
+  ],
+  draft:{
+    title:'城市声音 · 分镜脚本 v2',
+    text:'清晨六点的地铁站，广播声与脚步声交织……\n本片以「城市声音」为主题，采集三组典型声景：早高峰的通勤声、午市的人声、深夜便利店的白噪音。通过声音蒙太奇串联一天的城市节奏，探讨声音作为媒介如何塑造都市人的空间感知。\n（脚本正文约 1800 字，此处节选演示）',
+    files:[{name:'分镜脚本_v2.pdf',size:'2.1 MB'},{name:'声音素材清单.xlsx',size:'348 KB'}],
+    savedAt:'15:31:02',version:7,aiDeclared:true,
+    feedback:'脚本整体立意不错，但第二幕的转场略显生硬，建议在「早高峰→午市」之间加入一个静默帧作为呼吸点；此外注意背景音乐版权问题，改用 CC0 素材。',
+    versions:[
+      {no:1,time:'11-08 21:04',desc:'首次提交 · 正文 1782 字 · 附件 1 个 · 声明 AI 参与'},
+    ],
+  },
+  review:{
+    progress:{done:1,total:3},
+    pending:[
+      {aid:101,title:'算法推荐与信息茧房',ver:2,dl:'11-11 23:59',done:false},
+      {aid:102,title:'通勤地图报：一份城市观察',ver:1,dl:'11-11 23:59',done:false},
+      {aid:103,title:'直播间里的田野调查',ver:3,dl:'11-11 23:59',done:true},
+    ],
+    dims:[
+      {key:'theme',name:'主题与立意',w:0.25},
+      {key:'creativity',name:'内容创意',w:0.25},
+      {key:'media_fit',name:'媒介适配',w:0.20},
+      {key:'norm',name:'专业规范',w:0.15},
+      {key:'ethics',name:'传播伦理',w:0.15},
+    ],
+    myResult:{
+      published:true,
+      avg:{theme:4.2,creativity:3.8,media_fit:4.0,norm:4.3,ethics:4.5},
+      weighted:4.12,
+      comments:[
+        {by:'评阅人 #7',txt:'选题切中算法伦理的讨论热点，案例选取有代表性，但第二部分论据略显单薄。'},
+        {by:'评阅人 #12',txt:'结构清晰，图文配合得当；信息茧房的可视化呈现很有巧思。'},
+        {by:'评阅人 #3',txt:'建议补充对平台责任的讨论，视角会更完整。'},
+      ],
+    },
+    appeal:null,
+  },
+  chapters:[
+    {no:1,name:'新媒体概论：从 Web1.0 到智能媒体',open:true,mats:[
+      {n:'第1章 课件.pdf',s:'4.2 MB',t:'pdf'},
+      {n:'延伸阅读：被算法塑造的公共领域.docx',s:'318 KB',t:'doc'},
+    ]},
+    {no:2,name:'算法与平台媒体',open:false,mats:[
+      {n:'第2章 课件.pdf',s:'5.1 MB',t:'pdf'},
+      {n:'案例集：推荐机制拆解.pptx',s:'8.7 MB',t:'ppt'},
+    ]},
+    {no:3,name:'媒介素养与信息辨别',open:false,mats:[
+      {n:'第3章 课件.pdf',s:'3.8 MB',t:'pdf'},
+      {n:'事实核查工具清单.xlsx',s:'96 KB',t:'xls'},
+    ]},
+  ],
+  assessments:[
+    {t:'第一单元测评',s:88,pub:true,w:.25,time:'11-02'},
+    {t:'第二单元测评',s:85,pub:true,w:.25,time:'11-05'},
+    {t:'第三单元测评',s:82,pub:true,w:.25,time:'11-08'},
+    {t:'阶段性实践报告',s:91,pub:true,w:.25,time:'11-09'},
+    {t:'期中综合测评',s:null,pub:false,w:null,time:'评定中'},
+  ],
+  portrait:{
+    version:3,overall:'provisional',evidence:9,updated:'2026-11-09 10:00',
+    rubric:'rubric-2026-11-09',reviewed:false,
+    dims:[
+      {key:'information_acquisition',name:'信息获取能力',score:74,status:'evaluated',conf:.78,ev:[{s:'能主动使用多渠道交叉检索热点事件来源',lv:'L3'},{s:'引用资料时习惯标注出处与时间',lv:'L3'}]},
+      {key:'information_identification',name:'信息辨别能力',score:78,status:'provisional',conf:.72,ev:[{s:'能够主动质疑未经证实的信息',lv:'L3'},{s:'对「爆款」数据提出核查意识',lv:'L3'}]},
+      {key:'media_cognition',name:'媒介认知能力',score:81,status:'evaluated',conf:.81,ev:[{s:'能解释推荐算法的分发逻辑与商业动机',lv:'L4'},{s:'理解平台守门人角色的变迁',lv:'L3'}]},
+      {key:'content_comprehension',name:'内容理解与表达',score:70,status:'provisional',conf:.66,ev:[{s:'作品结构完整，论证有层次',lv:'L3'},{s:'对受众定位的表达尚不够清晰',lv:'L2'}]},
+      {key:'media_ethics',name:'媒介伦理意识',score:null,status:'insufficient_evidence',conf:0,ev:[]},
+    ],
+    history:[
+      {v:3,t:'11-09 10:00',note:'新增 2 条证据 · 待教师复核'},
+      {v:2,t:'11-05 16:20',note:'新增证据 · 教师修正信息辨别维度'},
+      {v:1,t:'11-02 09:00',note:'首次生成（累计有效对话达 5 轮阈值）'},
+    ],
+  },
+};
+const GRADES=(()=>{const items=D.assessments.filter(a=>a.pub&&a.s!=null);
+  const total=items.reduce((s,a)=>s+a.s*a.w,0);
+  return {items,total:Math.round(total*10)/10,count:items.length,all:D.assessments.length};})();
+
+/* ================= 学生端路由 ================= */
+const STU={screen:'login',logged:false,pwdChanged:false,stack:[],curConv:12,chatBusy:false,
+  draftText:D.draft.text,draftDirty:false,scores:{},comment:''};
+const PAGES=[
+  ['login','登录','pages/login/index'],
+  ['forgot','找回密码','pages/password/forgot'],
+  ['changepwd','修改密码','pages/password/change'],
+  ['home','首页','pages/index/index'],
+  ['ai','AI 助手','pages/ai/index'],
+  ['creation','实训创作','pages/creation/index'],
+  ['creationDetail','创作草稿编辑','pages/creation/detail'],
+  ['review','作品互评','pages/review/index'],
+  ['reviewDetail','待评作品评分','pages/review/detail'],
+  ['course','课程资料','pages/course/index'],
+  ['task','测评任务','pages/task/index'],
+  ['portrait','媒介素养画像','pages/portrait/index'],
+  ['user','个人中心','pages/user/index'],
+];
+const NOTES={
+  login:['学号 + 统一初始密码 <code>123456</code>，账号由教师批量导入（HLD 2.1）','登录失败统一提示「学号或密码错误」，防学号枚举（LLD 5.2.1）','连续失败按 IP + 学号限流，返回 <code>42901</code>'],
+  forgot:['独立入口：未登录态 · 无旧密码 · 教师审核闭环（V3.1 优化）','统一返回受理成功响应，不回显学号是否存在','同一学号 10 分钟内最多 3 次，超限 <code>42901</code>'],
+  changepwd:['首次登录强制改密：无返回按钮，服务端 <code>40104</code> 兜底拦截','复杂度 8—20 位、至少 1 字母 + 1 数字；不得与 123456 相同','新密码不得等于初始密码（LLD 2.3.3）'],
+  home:['五个入口 + 学习信息 + 课程通知（SRS 3.2）','聚合接口 <code>/dashboard-student</code> 一次拉取','角标为 0 时隐藏，数据为空显示「暂无记录」'],
+  ai:['消息状态机 <code>pending → success / failed</code>（整改 2）','<code>request_id</code> 幂等：重试复用同一 ID，不重复写消息','失败气泡保留 failed 状态，展示「重新生成」','仅 success 消息触发画像证据提取'],
+  creation:['草稿防抖 1.5s 实时保存 + 本地缓存兜底（V3.1 优化）','正文纯文本 ≤ 2000 字，附件独立校验（≤5 个、50MB）','<code>client_version</code> 乐观锁，冲突返回 <code>40905</code>'],
+  creationDetail:['每次提交生成不可变版本，历史不被覆盖（整改 9）','版本表只允许 INSERT，主记录仅推进指针','教师反馈与互评分绑定 work_version_id'],
+  review:['匿名互评：服务端裁剪作者与评阅人字段（整改 12）','五维 1—5 分：主题/创意/适配/规范/伦理','评语 ≥ 15 字，否则 <code>40004</code>','申诉写入独立 peer_review_appeal 表（整改 8）'],
+  reviewDetail:['一键分配 · 排除自评 · 均衡被评次数（LLD 6.5）','分值越界或维度缺失返回 <code>40003</code>','重复评分返回 <code>40904</code>'],
+  course:['章节浏览 → 资料详情 → 下载（SRS 3.5）','下载为全员权限，统一走后端文件流（整改 11）','每次下载写操作日志（user_id / file_id / 时间）'],
+  task:['任务题目经 assessment_question 关联（整改 7）','成绩仅教师接口写入，AI 无写入路径','仅 published=1 的成绩对学生可见'],
+  portrait:['五维雷达图：score=null 显示「数据不足」，绝不当 0 分绘制','分数由后端按 Skill 评分锚点计算，模型不给分（整改 4）','未复核版本标注「待教师复核」','证据强制外键 message_id，可追溯可删除联动（整改 13）'],
+  user:['总成绩 = 已发布测评按权重加权汇总（V3.1 优化）','口径不含互评、创作反馈与 AI 辅助记录','空数据返回 null，前端显示「暂无成绩」'],
+};
+function renderPageList(){
+  $('#pageList').innerHTML=PAGES.map(p=>
+    `<button class="${STU.screen===p[0]?'on':''}" onclick="stuGo('${p[0]}',true)"><i>${p[2]}</i>${p[1]}</button>`).join('');
+  const note=NOTES[STU.screen]||[];
+  $('#noteTitle').textContent='设计要点 · '+(PAGES.find(p=>p[0]===STU.screen)||['','当前页'])[1];
+  $('#noteList').innerHTML=note.map(n=>`<li>${n}</li>`).join('');
+}
+function stuGo(screen,keepAuth){
+  if(!keepAuth&&['home','ai','creation','creationDetail','review','reviewDetail','course','task','portrait','user'].includes(screen)&&!STU.logged){
+    STU.screen='login';toast('请先登录','bad');renderStudent();return;
+  }
+  if(screen==='changepwd'&&!STU.logged&&!STU.firstLogin){STU.screen='login';toast('请先登录','bad');renderStudent();return;}
+  STU.screen=screen;renderStudent();
+}
+function stuBack(){const arr=['home','ai','creation','review','user'];
+  if(STU.stack.length){STU.screen=STU.stack.pop()}else{STU.screen='home'}renderStudent();}
+
+/* ================= 学生端渲染 ================= */
+function renderStudent(){
+  const v=VIEWS[STU.screen]||VIEWS.home;
+  $('#pbody').innerHTML=v();
+  $('#pbody').scrollTop=0;
+  const tabs=['home','ai','creation','review','user'];
+  const tb=$('#tabbar');
+  if(STU.logged&&tabs.includes(STU.screen)){
+    tb.style.display='flex';
+    tb.innerHTML=[
+      ['home','首页',IC.home,''],
+      ['ai','AI 助手',IC.chat,''],
+      ['creation','实训创作',IC.edit,D.study.pendingCreate?'<span class="bdg">1</span>':''],
+      ['review','作品互评',IC.star,D.review.progress.total-D.review.progress.done?'<span class="bdg">'+(D.review.progress.total-D.review.progress.done)+'</span>':''],
+      ['user','我的',IC.user,''],
+    ].map(t=>`<button class="${STU.screen===t[0]?'on':''}" onclick="stuGo('${t[0]}',true)">${t[1]===''?'':''}${t[3]?`<span style="position:relative">${t[2]}${t[3]}</span>`:t[2]}<span>${t[1]}</span></button>`).join('');
+  }else tb.style.display='none';
+  renderPageList();
+  if(STU.screen==='ai')chatScroll();
+}
+
+const VIEWS={};
+
+/* ---- 登录 ---- */
+VIEWS.login=()=>`
+<div class="login-hero">
+  <div class="mascot">🤖</div>
+  <h1>小新</h1>
+  <p>新媒体概论 · AI 实训创作与作品互评平台</p>
+</div>
+<div class="pg">
+  <div class="scard">
+    <div class="field"><label>学号</label>
+      <input id="li-sid" inputmode="numeric" placeholder="请输入学号（8—12 位数字）" value="20260001">
+    </div>
+    <div class="field"><label>密码</label>
+      <input id="li-pwd" type="password" placeholder="请输入密码" value="123456">
+      <div class="fhint">初始密码为 123456，首次登录后将强制修改</div>
+    </div>
+    <button class="btn primary block" onclick="doLogin()">登 录</button>
+    <div class="row" style="justify-content:space-between;margin-top:14px">
+      <span class="xsmall" style="cursor:pointer;color:var(--brand)" onclick="stuGo('forgot',true)">忘记密码？</span>
+      <span class="xsmall" style="cursor:pointer;color:var(--brand)" onclick="stuGo('changepwd',true)">修改密码</span>
+    </div>
+  </div>
+  <p class="xsmall" style="text-align:center;line-height:1.7;padding:6px 10px">
+    登录即表示同意《隐私说明》：<br>对话记录将作为画像证据来源，可申请删除（删除联动）
+  </p>
+</div>`;
+function doLogin(){
+  const sid=$('#li-sid').value.trim(),pwd=$('#li-pwd').value;
+  if(!/^\d{8,12}$/.test(sid)){toast('请输入正确的学号（40001）','bad');return;}
+  if(!pwd){toast('请输入密码','bad');return;}
+  if(pwd!=='123456'&&pwd!=='Media2026'){toast('学号或密码错误（40101）','bad');return;}
+  STU.logged=true;
+  if(pwd==='123456'){STU.firstLogin=true;STU.pwdChanged=false;toast('登录成功 · 首次登录需修改初始密码','ok');
+    setTimeout(()=>{STU.screen='changepwd';renderStudent();},400);}
+  else{STU.pwdChanged=true;toast('登录成功','ok');setTimeout(()=>{STU.screen='home';renderStudent();},300);}
+}
+
+/* ---- 找回密码 ---- */
+VIEWS.forgot=()=>`
+<div class="phead"><button class="back" onclick="stuGo('login',true)">${IC.back}</button><div><h3>找回密码</h3><div class="sub">pages/password/forgot · 未登录态</div></div></div>
+<div class="pg">
+  <div class="scard">
+    <p class="small" style="margin-bottom:12px;line-height:1.7">填写身份信息提交申请，由<b style="color:var(--brand)">任课教师人工核验</b>后重置为初始密码。不引入短信 / 邮件外发通道。</p>
+    <div class="field"><label>学号</label><input inputmode="numeric" placeholder="8—12 位数字" value="20260001"></div>
+    <div class="field"><label>姓名</label><input placeholder="供教师核验" value="张同学"></div>
+    <div class="field"><label>班级</label><input placeholder="供教师核验" value="编导2401"></div>
+    <button class="btn primary block" onclick="toast('申请已提交，请联系任课教师核验（统一受理响应，防学号枚举）','ok')">提交申请</button>
+    <p class="xsmall" style="margin-top:10px;line-height:1.7">无论学号是否存在，均返回相同受理提示；同一学号 10 分钟内最多提交 3 次。</p>
+  </div>
+</div>`;
+
+/* ---- 修改密码 ---- */
+VIEWS.changepwd=()=>`
+<div class="phead" style="${STU.firstLogin?'pointer-events:none':''}">
+  ${STU.firstLogin?'<span style="width:30px"></span>':`<button class="back" onclick="stuGo('${STU.logged?'user':'login'}',true)">${IC.back}</button>`}
+  <div><h3>修改密码</h3><div class="sub">pages/password/change · mode=${STU.firstLogin?'first':'normal'}</div></div>
+</div>
+${STU.firstLogin?`<div style="background:#FEF4E2;color:#B25E09;font-size:11.5px;padding:9px 14px;line-height:1.6">⚠ 首次登录必须修改初始密码后才能使用平台功能（服务端 40104 拦截兜底）</div>`:''}
+<div class="pg">
+  <div class="scard">
+    <div class="field"><label>旧密码${STU.firstLogin?'（即初始密码 123456）':''}</label>
+      <input id="cp-old" type="password" placeholder="请输入旧密码">
+    </div>
+    <div class="field"><label>新密码</label>
+      <input id="cp-new" type="password" placeholder="8—20 位，须含字母和数字" oninput="pwdHint()">
+      <div class="fhint" id="cp-hint">至少 1 个字母 + 1 个数字；不得与旧密码 / 123456 相同</div>
+    </div>
+    <div class="field"><label>确认新密码</label>
+      <input id="cp-cfm" type="password" placeholder="再次输入新密码">
+    </div>
+    <button class="btn primary block" onclick="doChangePwd()">确认修改</button>
+    <p class="xsmall" style="margin-top:10px">client_token 幂等 24h · 旧 Token 立即失效</p>
+  </div>
+</div>`;
+function pwdHint(){
+  const v=$('#cp-new').value,h=$('#cp-hint');
+  if(!v){h.className='fhint';h.textContent='至少 1 个字母 + 1 个数字；不得与旧密码 / 123456 相同';return;}
+  const ok=/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d!@#$%^&*_\-]{8,20}$/.test(v);
+  h.className='fhint '+(ok?'':'bad');
+  h.textContent=ok?'✓ 密码复杂度符合要求':(v.length<8||v.length>20?'长度需为 8—20 位':'需同时包含字母和数字');
+}
+function doChangePwd(){
+  const o=$('#cp-old').value,n=$('#cp-new').value,c=$('#cp-cfm').value;
+  if(STU.firstLogin&&o!=='123456'){toast('原密码不正确（40101）','bad');return;}
+  if(n!==c){toast('两次输入的密码不一致（40008）','bad');return;}
+  if(!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d!@#$%^&*_\-]{8,20}$/.test(n)){toast('密码需为 8—20 位且同时包含字母和数字（40006）','bad');return;}
+  if(n==='123456'||n===o){toast('新密码不得与初始密码 / 旧密码相同（40008）','bad');return;}
+  STU.pwdChanged=true;STU.firstLogin=false;
+  toast('修改成功 · 已刷新 Token（password_changed=1）','ok');
+  setTimeout(()=>{STU.screen='home';renderStudent();},500);
+}
+
+/* ---- 首页 ---- */
+VIEWS.home=()=>`
+<div class="home-hero">
+  <div class="hi">${D.profile.major} · ${D.profile.className}</div>
+  <h2>你好，${D.profile.name} 👋</h2>
+  <div class="meta">学号 ${D.profile.studentId} · 第 10 教学周 · 周一</div>
+</div>
+<div class="studycard">
+  <div class="strow">
+    <div class="st"><b>${D.study.days}</b><span>学习天数</span></div>
+    <div class="st"><b style="color:var(--brand)">6<span style="font-size:11px;color:var(--muted)">/5</span></b><span>有效对话轮</span></div>
+    <div class="st"><b>${D.portrait.version}</b><span>画像版本</span></div>
+    <div class="st"><b>${D.study.lastChat.replace('今天 ','')}</b><span style="font-size:9px">最近对话</span></div>
+  </div>
+</div>
+<div class="pg" style="padding-top:0">
+  <div class="grid5" style="margin-bottom:14px">
+    <div class="g5" onclick="stuGo('ai',true)"><div class="ic c1">${IC.chat}</div><span>AI 助手</span></div>
+    <div class="g5" onclick="stuGo('creation',true)"><div class="ic c2">${IC.edit}</div><span>实训创作</span><span class="bdg">${D.study.pendingCreate}</span></div>
+    <div class="g5" onclick="stuGo('review',true)"><div class="ic c3">${IC.star}</div><span>作品互评</span><span class="bdg">${D.review.progress.total-D.review.progress.done}</span></div>
+    <div class="g5" onclick="stuGo('course',true)"><div class="ic c4">${IC.book}</div><span>课程资料</span></div>
+    <div class="g5" onclick="stuGo('task',true)"><div class="ic c5">${IC.exam}</div><span>测评任务</span><span class="bdg">${D.study.pendingAssess}</span></div>
+  </div>
+  <div class="scard">
+    <div class="row" style="margin-bottom:6px"><b style="font-size:13.5px">我的媒介素养画像</b>
+      <span class="chip ${D.portrait.reviewed?'ok':'warn'}" style="margin-left:auto">${D.portrait.reviewed?'已复核':'待教师复核'}</span></div>
+    <div class="row" style="gap:14px;padding:4px 2px">
+      <div class="radwrap" style="margin:0">${radarSVG(92)}</div>
+      <div class="grow">
+        <div class="small" style="line-height:1.8">整体状态 <b style="color:var(--brand)">provisional</b><br>证据 ${D.portrait.evidence} 条 · 更新 ${D.portrait.updated}<br><span style="color:#B25E09">媒介伦理：数据不足</span></div>
+        <button class="btn mini brand" style="background:#EEF0FF;color:var(--brand);margin-top:8px" onclick="stuGo('portrait',true)">查看详情</button>
+      </div>
+    </div>
+  </div>
+  <div class="scard">
+    <b style="font-size:13.5px">课程通知</b>
+    <div style="margin-top:6px">
+      ${D.notices.map(n=>`<div class="notice"><span class="nd ${n.tag==='测评'?'':'ok'}"></span><div class="grow"><div class="ellipsis" style="font-size:12.5px;font-weight:600">${n.t}</div><div class="xsmall">${n.d} · ${n.tag}</div></div></div>`).join('')}
+    </div>
+  </div>
+</div>`;
+
+/* ---- AI 对话 ---- */
+function chatScroll(){const b=$('#pbody');if(b)b.scrollTop=b.scrollHeight;}
+function bubble(m){
+  const av=m.role==='user'?`<div class="av">${D.profile.name[0]}</div>`:`<div class="av">🤖</div>`;
+  let body='';
+  if(m.status==='pending'){
+    body=`<div class="btxt"><span class="typing"><i></i><i></i><i></i></span></div><div class="bmeta">pending · ${m.request_id||''}</div>`;
+  }else if(m.status==='failed'){
+    body=`<div class="btxt" style="background:#FFF7F6">…</div>
+      <div class="errbox">⚠ AI 服务响应超时（50202）· error_type: ${m.error_type}
+      <span class="rid">request_id: ${m.request_id}（重试复用）</span></div>
+      <button class="btn mini primary" style="margin-top:7px" onclick="retryGen(this)">↻ 重新生成</button>`;
+  }else{
+    body=`<div class="btxt">${m.content}</div>
+      <div class="bmeta">${m.time}${m.ev?'':' '}</div>
+      ${m.ev?'<span class="evtag">✓ 已计入画像证据池</span>':''}`;
+  }
+  return `<div class="bub ${m.role==='user'?'user':'ai'}">${av}<div class="bd">${body}</div></div>`;
+}
+VIEWS.ai=()=>`
+<div class="chatwrap">
+  <div class="chathead">
+    <div class="avatar">🤖</div>
+    <div class="grow"><b>小新 · AI 助手</b><span>课程问答 · 案例分析 · 媒介素养引导</span></div>
+    <button class="tb" style="background:rgba(255,255,255,.18);color:#fff" onclick="newConv()">+ 新会话</button>
+    <button class="tb" style="background:rgba(255,255,255,.18);color:#fff" onclick="$('#convdrawer').classList.add('on')">历史</button>
+  </div>
+  <div class="chatbody" id="chatbody">
+    <div style="text-align:center;margin-bottom:12px"><span class="chip">会话 #12 · 算法推荐与信息茧房 · 消息 6 条</span></div>
+    ${D.msgs.map(bubble).join('')}
+  </div>
+  <div class="chatinput">
+    <textarea id="chatin" placeholder="向小新提问…（1—2000 字）" maxlength="2000"></textarea>
+    <button class="sendbtn" id="sendbtn" onclick="sendMsg()">${IC.send}</button>
+  </div>
+  <div class="convdrawer" id="convdrawer" onclick="if(event.target===this)this.classList.remove('on')">
+    <div class="convpanel">
+      <b style="font-size:14px;display:block;margin-bottom:12px">历史会话</b>
+      ${D.conversations.map(c=>`<div class="convi ${c.on?'on':''}" onclick="switchConv(${c.id})"><b>${c.title}</b><span>${c.time} · ${c.count} 条消息</span></div>`).join('')}
+      <p class="xsmall" style="margin-top:10px;line-height:1.7">删除会话将触发删除联动：清理消息与证据、画像历史快照脱敏并重算。</p>
+    </div>
+  </div>
+</div>`;
+function switchConv(id){
+  D.conversations.forEach(c=>c.on=c.id===id);
+  $('#convdrawer').classList.remove('on');
+  toast('GET /ai/conversations/'+id+' · 会话消息列表（含 status / request_id）');
+}
+function newConv(){toast('POST /ai/conversations · 已新建会话','ok');}
+const AI_POOL=[
+  '很好的切入点！避免观众陷入信息茧房，创作者可以从三个层面入手：\n\n1. 内容层面：主动提供多元视角与对立观点的链接，打破单一叙事；\n2. 形式层面：在系列内容中引入「反推荐」栏目，刻意呈现算法圈外的选题；\n3. 互动层面：引导观众参与选题投票，把分发权部分交还给人。\n\n可以结合本章「主动检索 vs 被动接收」的讨论框架展开。',
+  '这个问题涉及平台责任与媒介伦理。可以从「守门人理论」的演变来分析：传统媒体的守门人是编辑，而算法平台的守门人变成了「算法 + 平台策略 + 用户行为」三重叠加。建议关注欧盟 DSA 与国内《互联网信息服务算法推荐管理规定》对算法透明度的要求。',
+  '从媒介素养的角度，事实核查建议遵循「三角验证法」：找到信息源、交叉比对至少两个独立来源、检查原始证据（图片反向搜索 / 数据原始出处）。需要我给你一个核查清单的例子吗？',
+];
+let _aiIdx=0;
+function sendMsg(){
+  const inp=$('#chatin');const txt=inp.value.trim();
+  if(!txt){toast('消息不能为空（40007）','bad');return;}
+  if(txt.length>2000){toast('消息超过 2000 字（40007）','bad');return;}
+  const now=new Date();const tm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const rid=(Math.random()*1e6|0).toString(16);
+  D.msgs.push({role:'user',content:txt,time:tm,status:'success'});
+  D.msgs.push({role:'assistant',content:null,time:tm,status:'pending',request_id:rid});
+  inp.value='';
+  renderStudent();
+  setTimeout(()=>{
+    const m=D.msgs[D.msgs.length-1];
+    m.status='success';m.content=AI_POOL[_aiIdx++%AI_POOL.length];m.ev=true;
+    renderStudent();toast('已计入画像证据池（有效对话 6/5 轮，已达分析阈值）','ok');
+  },1300);
+}
+function retryGen(btn){
+  const m=D.msgs.find(x=>x.status==='failed');if(!m)return;
+  m.status='pending';
+  renderStudent();
+  setTimeout(()=>{
+    m.status='success';m.error_type=null;
+    m.content='（重新生成）可以从「信息茧房的形成机制」说起：同质化内容的高频曝光会强化既有认知，而创作者能做的是在选题与呈现上主动制造「认知摩擦」——比如在一条视频里呈现两派观点的对撞，或者明确标注内容的立场与局限。';
+    m.ev=true;
+    renderStudent();toast('重试成功 · 复用同一 request_id，未重复调用模型','ok');
+  },1200);
+}
+
+/* ---- 实训创作列表 ---- */
+VIEWS.creation=()=>`
+<div class="phead"><div><h3>AI 实训创作</h3><div class="sub">pages/creation/index · 任务 / 草稿 / 版本化提交</div></div>
+<span class="act" onclick="toast('GET /creations/tasks · 本人可见任务')">刷新</span></div>
+<div class="pg">
+  ${D.createTasks.map(t=>`
+  <div class="scard" onclick="stuGo('creationDetail',true)" style="cursor:pointer">
+    <div class="row">
+      <div class="grow">
+        <b style="font-size:13.5px">${t.title}</b>
+        <div class="small" style="margin-top:5px">截止 ${t.deadline} · 最多提交 ${t.max} 次</div>
+        <div class="row" style="margin-top:8px;gap:6px">
+          <span class="chip ${t.status==='进行中'?'ok':'warn'}">${t.status}</span>
+          <span class="chip ${t.mine.status==='returned'?'bad':t.mine.status==='submitted'?'brand':''}">${
+            {draft:'草稿中',submitted:'已提交',returned:'已退回，可修改重交',closed:'已截止'}[t.mine.status]}</span>
+          ${t.mine.version?`<span class="chip">当前 v${t.mine.version}</span>`:''}
+        </div>
+      </div>
+      <span style="color:#C9CFDD">›</span>
+    </div>
+  </div>`).join('')}
+  <div class="scard">
+    <b style="font-size:13px">AI 辅助留痕</b>
+    <div class="small" style="margin-top:6px;line-height:1.7">
+      仅在任务开启 AI 辅助时可用：选题 · 结构 · 润色 · 伦理检查（4 类）<br>
+      只返回建议并记录 assist_type 与次数，<b>不构成作品内容</b>，不参与评分。
+    </div>
+  </div>
+</div>`;
+
+/* ---- 创作草稿编辑 ---- */
+VIEWS.creationDetail=()=>{
+  const t=D.createTasks[0],w=t.mine;
+  const len=STU.draftText.replace(/^\s+|\s+$/g,'').length;
+  const over=len>2000;
+  return `
+<div class="phead"><button class="back" onclick="stuGo('creation',true)">${IC.back}</button>
+  <div><h3 class="ellipsis" style="max-width:210px">${t.title}</h3><div class="sub">pages/creation/detail · ${w.status==='returned'?'已退回 · 可修改重交':'草稿编辑'}</div></div></div>
+${w.status==='returned'?`<div style="background:#FDECEC;color:#B42318;font-size:11.5px;padding:10px 14px;line-height:1.6"><b>教师退回意见（绑定 v1）：</b>${D.draft.feedback}</div>`:''}
+<div class="pg">
+  <div class="scard">
+    <div class="row" style="margin-bottom:10px">
+      <span class="savetag ${STU.draftDirty?'pulse':''}" id="savetag">✓ 已自动保存 · ${D.draft.savedAt}</span>
+      <span class="chip" style="margin-left:auto">client_version ${D.draft.version}</span>
+    </div>
+    <div class="field"><label>作品标题</label><input value="${D.draft.title}"></div>
+    <div class="field"><label>创作说明 / 正文（纯文本）</label>
+      <textarea class="editor" id="draftEdit" oninput="onDraftInput()">${STU.draftText}</textarea>
+      <div class="counter ${over?'bad':''}" id="counter">${len} / 2000</div>
+    </div>
+    <div class="field"><label>附件（≤5 个，单文件 ≤50MB，不受字数限制）</label>
+      ${D.draft.files.map(f=>`<div class="fileitem"><div class="fic">PDF</div><div class="grow"><div class="ellipsis" style="font-size:12.5px;font-weight:600">${f.name}</div><div class="xsmall">${f.size}</div></div><span class="chip ok">已上传</span></div>`).join('')}
+      <button class="btn mini ghost" onclick="toast('wx.uploadFile · POST /files/upload（扩展名白名单 + MIME 校验）')">+ 添加附件</button>
+    </div>
+    <label class="row" style="gap:8px;cursor:pointer;margin:6px 0 12px">
+      <input type="checkbox" checked style="width:16px;height:16px;accent-color:var(--brand)">
+      <span class="small" style="font-weight:600">AI 参与声明：本作品创作过程中使用了 AI 辅助（必选项）</span>
+    </label>
+    <button class="btn primary block" ${over?'disabled':''} onclick="submitWork()">提交作品（生成新版本）</button>
+    ${over?'<div class="fhint bad" style="margin-top:8px;text-align:center">正文超过 2000 字，禁止保存 / 提交（40007）</div>':''}
+  </div>
+  <div class="scard">
+    <b style="font-size:13px">版本历史（不可变 · 禁止覆盖）</b>
+    <div class="vtimeline" style="margin-top:12px">
+      ${D.draft.versions.map(v=>`<div class="vt ${v.no<w.version?'':'old'}"><b>v${v.no}</b><span class="chip brand" style="margin-left:6px">${v.no===w.version?'当前指针':''}</span><div class="vdesc">${v.desc} · ${v.time}</div></div>`).join('')}
+      <div class="vt old" style="opacity:.55"><b>v${w.version+1}</b><span class="xsmall" style="margin-left:6px">待提交生成</span><div class="vdesc">重新提交将创建新版本，历史版本与评分仍可回溯（整改 9）</div></div>
+    </div>
+  </div>
+</div>`;
+};
+let _deb=null;
+function onDraftInput(){
+  STU.draftText=$('#draftEdit').value;
+  const len=STU.draftText.replace(/^\s+|\s+$/g,'').length;
+  const c=$('#counter');c.textContent=len+' / 2000';c.className='counter '+(len>2000?'bad':'');
+  STU.draftDirty=false;
+  clearTimeout(_deb);
+  _deb=setTimeout(()=>{
+    D.draft.savedAt=new Date().toTimeString().slice(0,8);
+    D.draft.version++;
+    STU.draftDirty=true;
+    const tag=$('#savetag');
+    if(tag){tag.textContent='✓ 已自动保存 · '+D.draft.savedAt;tag.classList.remove('pulse');void tag.offsetWidth;tag.classList.add('pulse');}
+    const cv=document.querySelector('.scard .chip:last-child');
+    toast('PUT /creations/works/{id}/draft · 防抖 1.5s 保存成功','ok');
+  },1500);
+}
+function submitWork(){
+  openModal(`
+  <h3>确认提交</h3>
+  <p class="mdesc">提交将在事务内生成不可变版本快照（creation_work_version），并推进主记录当前版本指针。全程不调用大模型。</p>
+  <div class="scard" style="box-shadow:none;background:#F6F7FC;margin:0 0 4px">
+    <div class="small" style="line-height:2">
+      版本号：<b>v${D.draft.versions.length+1}</b>（提交 ${D.draft.versions.length} / 上限 ${D.createTasks[0].max} 次）<br>
+      AI 参与声明：<b style="color:var(--brand)">已声明</b><br>
+      附件：${D.draft.files.length} 个 · 正文 ${STU.draftText.trim().length} 字
+    </div>
+  </div>
+  <div class="mrow">
+    <button class="btn ghost mini" onclick="closeModal()">再改改</button>
+    <button class="btn primary mini" onclick="doSubmit()">确认提交</button>
+  </div>`);
+}
+function doSubmit(){
+  closeModal();
+  D.draft.versions.push({no:D.draft.versions.length+1,time:new Date().toTimeString().slice(0,8),desc:'重新提交 · 正文 '+STU.draftText.trim().length+' 字 · 附件 2 个 · 声明 AI 参与'});
+  D.createTasks[0].mine={status:'submitted',version:D.draft.versions.length};
+  toast('提交成功 · 已生成不可变版本 v'+D.draft.versions.length+'（version_no 递增，历史不被覆盖）','ok');
+  renderStudent();
+}
+
+/* ---- 互评列表 ---- */
+VIEWS.review=()=>{
+  const r=D.review,my=r.myResult;
+  return `
+<div class="phead"><div><h3>作品互评</h3><div class="sub">pages/review/index · 匿名 · 五维评分 · 独立申诉</div></div></div>
+<div class="pg">
+  <div class="scard">
+    <div class="row" style="margin-bottom:8px"><b style="font-size:13.5px">评阅进度</b>
+      <span class="chip brand" style="margin-left:auto">${r.progress.done} / ${r.progress.total} 份</span></div>
+    <div style="height:8px;background:#EEF0F7;border-radius:5px;overflow:hidden">
+      <div style="width:${r.progress.done/r.progress.total*100}%;height:100%;background:var(--grad)"></div></div>
+    ${r.pending.map(a=>`
+      <div class="row" style="padding:11px 0;border-bottom:1px dashed var(--line)">
+        <div class="grow">
+          <b style="font-size:12.5px">${a.title} <span class="xsmall">v${a.ver}</span></b>
+          <div class="xsmall" style="margin-top:3px">匿名作品 · 截止 ${a.dl}</div>
+        </div>
+        ${a.done?'<span class="chip ok">已完成</span>':`<button class="btn mini primary" onclick="stuGo('reviewDetail',true)">去评分</button>`}
+      </div>`).join('')}
+  </div>
+  <div class="scard">
+    <div class="row" style="margin-bottom:4px"><b style="font-size:13.5px">我的作品 · 互评结果</b>
+      <span class="chip ${my.published?'ok':'warn'}" style="margin-left:auto">${my.published?'已发布':'未发布'}</span></div>
+    ${my.published?`
+    <div class="row" style="gap:14px;padding:8px 0">
+      <div style="text-align:center">
+        <div class="gpa" style="font-size:30px;color:var(--brand)">${my.weighted}</div>
+        <div class="xsmall">加权均分（参考）</div>
+      </div>
+      <div class="grow">
+        ${r.dims.map(d=>`<div class="davg"><span class="dname">${d.name}</span><div class="dbar"><i style="width:${my.avg[d.key]/5*100}%"></i></div><span class="dval">${my.avg[d.key]}</span></div>`).join('')}
+      </div>
+    </div>
+    <div style="border-top:1px dashed var(--line);padding-top:8px">
+      ${my.comments.map(c=>`<div style="font-size:11.5px;color:#5A6172;line-height:1.65;padding:6px 0;border-bottom:1px dashed var(--line)"><b style="color:#8A93A6">${c.by}</b>：${c.txt}</div>`).join('')}
+      <p class="xsmall" style="margin-top:6px">匿名模式下不含评阅人身份；weighted_avg 仅作参考，最终成绩由教师评定。</p>
+    </div>
+    ${r.appeal?`<div style="margin-top:10px"><span class="chip warn">申诉 ${r.appeal.status==='pending'?'待教师处理':'已受理'}</span><div class="xsmall" style="margin-top:5px">理由：${r.appeal.reason}</div></div>`
+    :`<button class="btn mini ghost" style="margin-top:10px" onclick="openAppeal()">对此结果发起申诉</button>`}
+    `:'<p class="small">互评结果发布后可见（仅 published=true）</p>'}
+  </div>
+</div>`;
+}
+function openAppeal(){
+  openModal(`
+  <h3>发起申诉</h3>
+  <p class="mdesc">申诉写入独立 peer_review_appeal 表，由教师核验处理；同一评分不可重复申诉（40908）。匿名模式下不涉及评阅人身份。</p>
+  <div class="field"><label>申诉理由（1—512 字）</label>
+    <textarea id="ap-reason" rows="4" placeholder="例如：评语与作品内容不符…">评语称「论据单薄」，但作品第二部分已提供三组数据来源，疑似未完整阅读。</textarea>
+  </div>
+  <div class="mrow">
+    <button class="btn ghost mini" onclick="closeModal()">取消</button>
+    <button class="btn primary mini" onclick="doAppeal()">提交申诉</button>
+  </div>`);
+}
+function doAppeal(){
+  const r=$('#ap-reason').value.trim();
+  if(!r||r.length>512){toast('请填写 1—512 字的申诉理由（40010）','bad');return;}
+  D.review.appeal={status:'pending',reason:r};
+  closeModal();toast('申诉已提交 · pending · POST /reviews/appeals','ok');renderStudent();
+}
+
+/* ---- 待评作品评分 ---- */
+VIEWS.reviewDetail=()=>{
+  const r=D.review;
+  const a=r.pending.find(x=>!x.done);
+  if(!a)return `<div class="pg"><div class="scard"><p class="small">当前没有待评作品 🎉</p><button class="btn primary block" style="margin-top:10px" onclick="stuGo('review',true)">返回互评</button></div></div>`;
+  return `
+<div class="phead"><button class="back" onclick="stuGo('review',true)">${IC.back}</button>
+  <div><h3>待评作品</h3><div class="sub">assignment #${a.aid} · 匿名评阅 · 服务端已裁剪作者字段</div></div></div>
+<div class="pg">
+  <div class="scard">
+    <div class="row" style="margin-bottom:8px">
+      <b style="font-size:14px">${a.title}</b>
+      <span class="chip info" style="margin-left:auto">v${a.ver} · 被评版本</span>
+    </div>
+    <p class="small" style="line-height:1.7">本作品以算法推荐与信息茧房为主题，通过信息图 + 短视频两种媒介形式呈现：第一部分梳理推荐机制的三层逻辑；第二部分用可视化数据呈现「茧房效应」；第三部分给出创作者侧的三条对策……</p>
+    <div class="row" style="margin-top:10px;gap:8px">
+      <span class="chip">📎 附作品文件 1 个（可下载 · 全员权限）</span>
+    </div>
+  </div>
+  <div class="scard">
+    <b style="font-size:13.5px">维度评分（1—5 分 · 权重由任务下发）</b>
+    <div style="margin-top:6px">
+      ${r.dims.map(d=>`
+      <div class="dimrow">
+        <div class="dn"><b>${d.name}</b><span>权重 ${(d.w*100).toFixed(0)}%</span></div>
+        <div class="stars" data-k="${d.key}">
+          ${[1,2,3,4,5].map(n=>`<button class="${STU.scores[d.key]===n?'on':''}" onclick="pickScore('${d.key}',${n})">${n}</button>`).join('')}
+        </div>
+      </div>`).join('')}
+    </div>
+    <div class="field" style="margin-top:12px"><label>文字评语（≥15 字，≤1000 字）</label>
+      <textarea id="rv-comment" rows="3" placeholder="从主题、创意、媒介适配、规范与伦理角度给出具体建议…" oninput="STU.comment=this.value">${STU.comment}</textarea>
+      <div class="fhint">匿名评语不含身份信息；教师可仲裁与驳回异常评分</div>
+    </div>
+    <button class="btn primary block" onclick="submitScore()">提交评分</button>
+  </div>
+</div>`;
+}
+function pickScore(k,n){STU.scores[k]=n;renderStudent();}
+function submitScore(){
+  const r=D.review;
+  const miss=r.dims.find(d=>!STU.scores[d.key]);
+  if(miss){toast('请完成所有维度评分（40003）','bad');return;}
+  if(STU.comment.trim().length<15){toast('评语至少需要 15 个字（40004）','bad');return;}
+  const a=r.pending.find(x=>!x.done);a.done=true;r.progress.done++;
+  const wavg=r.dims.reduce((s,d)=>s+STU.scores[d.key]*d.w,0);
+  STU.scores={};STU.comment='';
+  toast('评分提交成功 · weighted_avg '+wavg.toFixed(2)+'（仅参考，最终由教师评定）','ok');
+  STU.screen='review';renderStudent();
+}
+
+/* ---- 课程资料 ---- */
+VIEWS.course=()=>`
+<div class="phead"><div><h3>课程资料</h3><div class="sub">pages/course/index · 章节浏览 · 人工维护</div></div></div>
+<div class="pg">
+  <div class="scard" style="padding:12px 14px">
+    <div class="row"><div><b style="font-size:14px">新媒体概论</b><div class="xsmall" style="margin-top:2px">2026 秋季 · 广播电视编导 · 任课教师：李老师</div></div>
+    <span class="chip ok" style="margin-left:auto">已发布</span></div>
+  </div>
+  ${D.chapters.map((c,i)=>`
+  <div class="chap">
+    <div class="chaph" onclick="D.chapters[${i}].open=!D.chapters[${i}].open;renderStudent()">
+      <div class="cno">${String(c.no).padStart(2,'0')}</div>
+      <div class="grow"><b style="font-size:13px">${c.name}</b><div class="xsmall">${c.mats.length} 个资料</div></div>
+      <span style="color:#C9CFDD;transition:.2s;transform:rotate(${c.open?'90':'0'}deg)">›</span>
+    </div>
+    ${c.open?c.mats.map(m=>`
+    <div class="mat">
+      <div class="fic f-${m.t==='pdf'?'p':m.t==='doc'?'w':m.t==='ppt'?'t':'z'}">${m.t.toUpperCase()}</div>
+      <div class="grow"><div class="ellipsis" style="font-size:12.5px;font-weight:600">${m.n}</div><div class="xsmall">${m.s} · 可下载</div></div>
+      <button class="tb brand" onclick="toast('开始下载：${m.n}（全员权限 · 已写下载审计）','ok')">${IC.down}</button>
+    </div>`).join(''):''}
+  </div>`).join('')}
+</div>`;
+
+/* ---- 测评任务 ---- */
+VIEWS.task=()=>`
+<div class="phead"><div><h3>测评任务</h3><div class="sub">pages/task/index · 成绩仅取已发布</div></div></div>
+<div class="pg">
+  ${D.assessments.map(a=>`
+  <div class="asst">
+    <div class="score" style="background:${a.pub?(a.s>=85?'#E7F8F0':a.s>=70?'#FEF4E2':'#FDECEC'):'#EEF0F7'};color:${a.pub?(a.s>=85?'#0E9355':a.s>=70?'#B25E09':'#D92D20'):'#8A93A6'}">
+      ${a.pub?`<b>${a.s}</b><span>/100</span>`:'<b style="font-size:12px">--</b><span>待发布</span>'}
+    </div>
+    <div class="grow">
+      <b style="font-size:13px">${a.t}</b>
+      <div class="xsmall" style="margin-top:3px">${a.pub?'评定于 '+a.time+' · 权重 '+(a.w*100).toFixed(0)+'%':'教师评定中 · 未发布不计入总成绩'}</div>
+    </div>
+    ${a.pub?'<span class="chip ok">已发布</span>':'<span class="chip warn">未发布</span>'}
+  </div>`).join('')}
+  <div class="scard" style="background:linear-gradient(135deg,#EEF0FF,#F4EAFE)">
+    <div class="row">
+      <div><div class="xsmall">总成绩（已发布测评加权汇总）</div><div class="gpa" style="color:var(--brand)">${GRADES.total}</div></div>
+      <div style="margin-left:auto;text-align:right" class="small">weighted_rule: configured<br>已发布 ${GRADES.count}/${GRADES.all} 项</div>
+    </div>
+  </div>
+</div>`;
+
+/* ---- 画像 ---- */
+function radarSVG(size){
+  const cx=size/2+6,cy=size/2+4,R=size/2-18;
+  const names=D.portrait.dims.map(d=>d.name);
+  const vals=D.portrait.dims.map(d=>d.score);
+  const ang=i=>-Math.PI/2+i*2*Math.PI/5;
+  const pt=(i,r)=>[cx+Math.sin(ang(i))*r,cy-Math.cos(ang(i))*r];
+  const [ax,ay]=[cx+Math.sin(ang(0))*R,cy-Math.cos(ang(0))*R];
+  let grid='';
+  [0.25,0.5,0.75,1].forEach(f=>{
+    const ps=[0,1,2,3,4].map(i=>pt(i,R*f).join(','));
+    grid+=`<polygon points="${ps.join(' ')}" fill="none" stroke="#E3E8F4" stroke-width="1"/>`;
+  });
+  let axes=[0,1,2,3,4].map(i=>`<line x1="${cx}" y1="${cy}" x2="${pt(i,R)[0]}" y2="${pt(i,R)[1]}" stroke="#E3E8F4"/>`).join('');
+  const dataPts=[0,1,2,3,4].map(i=>{
+    const v=vals[i];const r=v==null?R*0.06:R*v/100;
+    return pt(i,r);
+  });
+  const poly=dataPts.map(p=>p.join(',')).join(' ');
+  const dots=dataPts.map((p,i)=>`
+    <circle cx="${p[0]}" cy="${p[1]}" r="${vals[i]==null?3:4}" fill="${vals[i]==null?'#fff':'#5B6CFF'}" stroke="${vals[i]==null?'#C9CFDD':'#5B6CFF'}" stroke-width="2"/>`).join('');
+  const labels=[0,1,2,3,4].map(i=>{
+    const p=pt(i,R+20);
+    const anchor=(p[0]>cx+6)?'start':(p[0]<cx-6)?'end':'middle';
+    const v=vals[i]==null?'数据不足':vals[i];
+    return `<text x="${p[0]}" y="${p[1]-4}" text-anchor="${anchor}" font-size="9.5" fill="#4A5164" font-weight="600">${names[i]}</text>
+      <text x="${p[0]}" y="${p[1]+7}" text-anchor="${anchor}" font-size="9" fill="${vals[i]==null?'#B25E09':'#5B6CFF'}" font-weight="700">${v}</text>`;
+  }).join('');
+  return `<svg width="${size+40}" height="${size+44}" viewBox="0 0 ${size+40} ${size+44}">
+    <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B6CFF" stop-opacity=".35"/><stop offset="1" stop-color="#8A5CF6" stop-opacity=".2"/></linearGradient></defs>
+    ${grid}${axes}
+    <polygon points="${poly}" fill="url(#rg)" stroke="#5B6CFF" stroke-width="2" stroke-linejoin="round"/>
+    ${dots}${labels}
+  </svg>`;
+}
+VIEWS.portrait=()=>{
+  const p=D.portrait;
+  return `
+<div class="portrait-hero">
+  <div class="row" style="margin-bottom:4px">
+    <b style="font-size:16px">我的媒介素养画像</b>
+    <span class="chip ${p.reviewed?'ok':'warn'}" style="margin-left:auto">${p.reviewed?'教师已复核':'待教师复核'}</span>
+  </div>
+  <div class="xsmall" style="opacity:.75;margin-bottom:6px">pages/portrait/index · 版本 v${p.version} · ${p.rubric}</div>
+  <div class="radwrap">${radarSVG(230)}</div>
+  <div class="row" style="justify-content:center;gap:14px;margin-top:2px">
+    <span class="chip" style="background:rgba(255,255,255,.16);color:#fff">整体 ${p.overall}</span>
+    <span class="chip" style="background:rgba(255,255,255,.16);color:#fff">证据 ${p.evidence} 条</span>
+    <span class="chip" style="background:rgba(255,255,255,.16);color:#fff">更新 ${p.updated}</span>
+  </div>
+</div>
+<div class="pg" style="padding-top:12px">
+  <p class="xsmall" style="line-height:1.7;margin-bottom:10px;padding:0 2px">分数由后端按 Skill 评分锚点计算（模型只提证据）；<b style="color:#B25E09">证据不足的维度显示「数据不足」，不会绘制为 0 分</b>。</p>
+  ${p.dims.map(d=>`
+  <div class="scard dimcard ${d.score==null?'null':''}">
+    <div class="row">
+      <b style="font-size:13.5px">${d.name}</b>
+      <span style="margin-left:auto;font-size:19px;font-weight:800;color:${d.score==null?'#B25E09':'var(--brand)'}">${d.score==null?'数据不足':d.score}</span>
+    </div>
+    <div class="row" style="margin-top:5px;gap:8px">
+      <span class="chip ${d.status==='evaluated'?'ok':d.status==='insufficient_evidence'?'warn':'info'}">${{evaluated:'已评估',provisional:'初步',insufficient_evidence:'数据不足',pending:'待观察'}[d.status]}</span>
+      <span class="xsmall">confidence ${d.conf.toFixed(2)}</span>
+      <span class="xsmall" style="margin-left:auto">${d.ev.length} 条证据（下限 2 条）</span>
+    </div>
+    ${d.conf>0?`<div class="confbar"><i style="width:${d.conf*100}%"></i></div>`:''}
+    ${d.ev.map(e=>`<div class="evline"><span class="lv">${e.lv}</span><span>${e.s}</span></div>`).join('')}
+    ${d.score==null?'<p class="xsmall" style="margin-top:8px">继续与小新讨论隐私、版权等话题可积累该维度证据。</p>':''}
+  </div>`).join('')}
+  <div class="scard">
+    <b style="font-size:13.5px">成长记录</b>
+    <div class="vtimeline" style="margin-top:12px">
+      ${p.history.map(h=>`<div class="vt ${h.v<p.version?'old':''}"><b>v${h.v}</b><span class="xsmall" style="margin-left:6px">${h.t}</span><div class="vdesc">${h.note}</div></div>`).join('')}
+    </div>
+    <p class="xsmall" style="margin-top:4px;line-height:1.7">历史快照中的证据摘要已按删除联动脱敏；删除对话后画像将自动重算。</p>
+  </div>
+  <button class="btn ghost block" onclick="toast('POST /portrait/purge · 删除联动任务已入队（清消息→脱敏→重算→审计）','ok')">申请删除对话数据（删除联动）</button>
+</div>`;
+}
+
+/* ---- 个人中心 ---- */
+VIEWS.user=()=>`
+<div class="pg" style="padding-top:16px">
+  <div class="ucard">
+    <div class="row">
+      <div style="width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;border:1px solid rgba(255,255,255,.35)">${D.profile.name[0]}</div>
+      <div class="grow">
+        <b style="font-size:16px">${D.profile.name}</b>
+        <div style="font-size:11px;opacity:.85;margin-top:3px">${D.profile.studentId} · ${D.profile.major} · ${D.profile.className}</div>
+        <div style="font-size:10px;opacity:.7;margin-top:3px">GET /auth/me · password_changed=${STU.pwdChanged}</div>
+      </div>
+    </div>
+  </div>
+  <div class="scard">
+    <div class="row" style="margin-bottom:10px"><b style="font-size:13.5px">我的成绩</b>
+      <span class="chip brand" style="margin-left:auto">GET /assessments/grades/summary</span></div>
+    <div class="row" style="gap:16px">
+      <div>
+        <div class="gpa" style="color:var(--brand)">${GRADES.total}</div>
+        <div class="xsmall">总成绩 / 满分 100</div>
+      </div>
+      <div class="grow">
+        <div class="xsmall" style="line-height:1.9">
+          加权规则：configured（教师配置权重）<br>
+          已发布 ${GRADES.count} / ${GRADES.all} 项 · 互评与创作反馈不计入
+        </div>
+      </div>
+    </div>
+    <div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:6px">
+      ${GRADES.items.map(a=>`
+      <div class="row" style="padding:8px 0;border-bottom:1px dashed var(--line)">
+        <span style="font-size:12.5px;font-weight:600">${a.t}</span>
+        <span class="xsmall" style="margin-left:6px">权重 ${(a.w*100).toFixed(0)}% · ${a.time}</span>
+        <b style="margin-left:auto;font-size:14px;color:${a.s>=85?'#0E9355':a.s>=70?'#B25E09':'#D92D20'}">${a.s}</b>
+      </div>`).join('')}
+    </div>
+  </div>
+  <div class="menuitem" onclick="stuGo('portrait',true)">
+    <div class="mi" style="background:#EEF0FF;color:#5B6CFF">${IC.radar}</div>
+    <div class="grow"><b style="font-size:13px">我的媒介素养画像</b><div class="xsmall">五维雷达 · 证据可追溯</div></div>
+    <span class="chip warn">待复核</span><span class="arr">›</span>
+  </div>
+  <div class="menuitem" onclick="STU.firstLogin=false;stuGo('changepwd',true)">
+    <div class="mi" style="background:#FEF0E6;color:#DD6B08">${IC.key}</div>
+    <div class="grow"><b style="font-size:13px">修改密码</b><div class="xsmall">登录态 · 需旧密码（独立入口）</div></div>
+    <span class="arr">›</span>
+  </div>
+  <div class="menuitem" onclick="toast('隐私说明：对话为画像唯一数据来源，可申请删除并触发联动清理')">
+    <div class="mi" style="background:#E7F8F0;color:#0E9355">${IC.book}</div>
+    <div class="grow"><b style="font-size:13px">隐私与数据说明</b><div class="xsmall">数据最小化 · 可删除权</div></div>
+    <span class="arr">›</span>
+  </div>
+  <button class="btn ghost block" style="margin-top:6px;color:#D92D20;background:#FDECEC" onclick="doLogout()">退出登录</button>
+</div>`;
+function doLogout(){
+  STU.logged=false;STU.pwdChanged=false;STU.screen='login';
+  toast('POST /auth/logout · 已清除本地 Token');
+  renderStudent();
+}
+
+/* ================= 管理端 ================= */
+const ADM={view:'dashboard'};
+const ANAV=[
+  ['g','教学管理'],
+  ['dashboard','仪表盘',IC.dash],
+  ['students','学生账号',IC.users,'2'],
+  ['reset','找回申请',IC.key,'2'],
+  ['courses','课程与资料',IC.book],
+  ['assess','测评与题库',IC.exam],
+  ['creations','实训创作',IC.edit],
+  ['reviews','作品互评',IC.star,'2'],
+  ['conversations','对话与画像',IC.chat],
+  ['g','系统设置'],
+  ['ai','API Key',IC.key],
+  ['skill','Skill 版本',IC.radar],
+  ['tasks','任务监控',IC.tasks,'1'],
+];
+function renderAdminNav(){
+  $('#adminNav').innerHTML=`
+  <div class="abrand"><div class="logo">新</div><b class="atext">小新管理后台</b></div>
+  ${ANAV.map(n=>n[0]==='g'
+    ?`<div class="agroup">${n[1]}</div>`
+    :`<div class="anav ${ADM.view===n[0]?'on':''}" onclick="admGo('${n[0]}')">${n[2]}<span class="atext">${n[1]}</span>${n[3]?`<span class="bdg">${n[3]}</span>`:''}</div>`).join('')}
+  <div style="margin-top:auto;padding:10px 8px" class="atext">
+    <div class="xsmall" style="color:#5F6A85;line-height:1.7">统一 teacher 角色<br>V3.1 整改 12 · 教师=管理员</div>
+  </div>`;
+}
+function admGo(v){ADM.view=v;renderAdmin();}
+function renderAdmin(){
+  renderAdminNav();
+  const titles={dashboard:'仪表盘',students:'学生账号管理',reset:'找回密码申请',courses:'课程与资料',assess:'测评与题库',creations:'实训创作',reviews:'作品互评管理',conversations:'对话与画像',ai:'API Key 配置',skill:'Skill 版本',tasks:'异步任务监控'};
+  $('#amTitle').textContent=titles[ADM.view]||'';
+  $('#amain').innerHTML=(AVIEWS[ADM.view]||AVIEWS.dashboard)();
+}
+const AVIEWS={};
+
+AVIEWS.dashboard=()=>{
+  const bars=[['信息获取能力',72],['信息辨别能力',68],['媒介认知能力',75],['内容理解与表达',71],['媒介伦理意识',63]];
+  return `
+  <div class="statgrid">
+    <div class="stat"><div class="sic" style="background:#EEF0FF;color:#5B6CFF">${IC.users}</div><b>128</b><span>学生账号</span><div class="sub">已改密 121 · 未改密 7（40104 拦截中）</div></div>
+    <div class="stat"><div class="sic" style="background:#E7F8F0;color:#0E9355">${IC.chat}</div><b style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:#12B76A;box-shadow:0 0 8px #12B76A"></span>active</b><span>AI 服务状态</span><div class="sub">qwen-plus · 今日调用 412 次 · 失败 3</div></div>
+    <div class="stat"><div class="sic" style="background:#F4EAFE;color:#8A5CF6">${IC.radar}</div><b>96</b><span>已生成画像</span><div class="sub">覆盖率 75% · 待复核 14 份</div></div>
+    <div class="stat"><div class="sic" style="background:#FEF0E6;color:#DD6B08">${IC.edit}</div><b>78%</b><span>创作提交率</span><div class="sub">进行中任务 2 · 已退回 5 件</div></div>
+    <div class="stat"><div class="sic" style="background:#E8F3FF;color:#1570CD">${IC.star}</div><b>64%</b><span>互评完成度</span><div class="sub">待评 138 份 · 申诉待处理 2</div></div>
+  </div>
+  <div class="panelgrid">
+    <div class="panel">
+      <h4>班级画像统计 <span class="chip info" style="font-weight:500">编导 2401 / 2402 合并 · 聚合展示</span></h4>
+      <div class="psub">GET /admin/analytics/class · 学号在班级统计中聚合展示，不单列明细</div>
+      <div class="bchart">
+        ${bars.map(b=>`<div class="bc"><span class="bname">${b[0]}</span><div class="btrack"><i style="width:${b[1]}%"></i></div><span class="bval">${b[1]}</span></div>`).join('')}
+      </div>
+      <div class="row" style="margin-top:12px;gap:10px">
+        <span class="chip warn">媒介伦理均分偏低（63）</span>
+        <span class="chip">建议布置隐私 / 版权专题讨论以积累证据</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h4>待办事项</h4>
+      <div class="psub">需要教师处理的任务</div>
+      <div class="feed"><span class="fd" style="background:#F59E0B"></span><div class="grow"><b>找回密码申请 2 条</b>待人工核验<div class="ft">POST /admin/reset-requests/{id}/handle</div></div><button class="tb brand" onclick="admGo('reset')">去处理</button></div>
+      <div class="feed"><span class="fd" style="background:#F04438"></span><div class="grow"><b>互评申诉 2 条</b>待填写处理意见<div class="ft">POST /admin/reviews/appeals/{id}/handle</div></div><button class="tb brand" onclick="admGo('reviews')">去处理</button></div>
+      <div class="feed"><span class="fd" style="background:#8A93A6"></span><div class="grow"><b>dead 异步任务 1 条</b>超出重试上限，可人工重试<div class="ft">POST /admin/tasks/{id}/retry</div></div><button class="tb brand" onclick="admGo('tasks')">去处理</button></div>
+      <div class="feed"><span class="fd" style="background:#8A5CF6"></span><div class="grow"><b>画像待复核 14 份</b>未复核版本不对学生展示<div class="ft">PUT /admin/portraits/{id}/review</div></div><button class="tb brand" onclick="admGo('conversations')">去复核</button></div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <h4>最近动态</h4>
+    <div class="psub">operation_log 摘要（敏感字段已脱敏）</div>
+    <div class="feed"><span class="fd" style="background:#5B6CFF"></span><div class="grow"><b>张同学</b> 提交作品《城市声音 · 分镜脚本 v2》（版本化 · 整改 9）<div class="ft">11-09 16:02 · POST /creations/works/{id}/submit</div></div></div>
+    <div class="feed"><span class="fd" style="background:#12B76A"></span><div class="grow"><b>互评任务 #7</b> 分配生成完毕：38 人 × 3 份，已排除自评<div class="ft">11-09 15:40 · review_assign · success</div></div></div>
+    <div class="feed"><span class="fd" style="background:#8A5CF6"></span><div class="grow"><b>画像 v3</b> 已生成（张同学 · 新增 2 条证据 · 待复核）<div class="ft">11-09 15:12 · portrait_analyze · success</div></div></div>
+    <div class="feed"><span class="fd" style="background:#F59E0B"></span><div class="grow"><b>删除联动</b> 刘同学申请删除会话 #15，任务执行中<div class="ft">11-09 14:55 · purge_conversation · running</div></div></div>
+  </div>`;
+};
+
+const STU_ROWS=[
+  ['20260001','张同学','广播电视编导','编导2401',1,1],
+  ['20260002','李同学','广播电视编导','编导2401',1,1],
+  ['20260037','王同学','播音与主持','播音2401',0,1],
+  ['20260045','赵同学','广播电视编导','编导2402',1,1],
+  ['20260066','陈同学','网络与新媒体','网媒2401',1,1],
+  ['20260078','孙同学','播音与主持','播音2401',0,0],
+  ['20260093','周同学','网络与新媒体','网媒2401',1,1],
+  ['20260112','李同学','播音与主持','播音2401',1,1],
+];
+AVIEWS.students=()=>`
+<div class="panel">
+  <div class="row" style="margin-bottom:12px">
+    <h4 style="margin:0">学生账号 <span class="chip" style="font-weight:500">128 个 · 未改密 7</span></h4>
+    <div style="margin-left:auto;display:flex;gap:8px">
+      <button class="tb brand" onclick="toast('POST /admin/students/import · 导入 36 行成功 1 行失败（学号重复）；初始密码统一 123456','ok')">批量导入学号</button>
+      <button class="tb ghost" onclick="toast('GET /admin/students/export · 账号分配清单已导出')">导出清单</button>
+    </div>
+  </div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>学号</th><th>姓名</th><th>专业</th><th>班级</th><th>已改密</th><th>密码合规</th><th>状态</th><th>操作</th></tr>
+    ${STU_ROWS.map(r=>`<tr>
+      <td style="font-family:ui-monospace,monospace">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td>
+      <td>${r[4]?'<span class="chip ok">✓</span>':'<span class="chip warn">未改</span>'}</td>
+      <td>${r[5]?'<span class="chip ok">✓</span>':'<span class="chip bad">初始密码</span>'}</td>
+      <td>${r[4]||r[5]?'<span class="chip ok">正常</span>':'<span class="chip ok">正常</span>'}</td>
+      <td><button class="tb ghost" onclick="toast('已重置为 123456 · password_changed=0（已写审计日志）','ok')">重置密码</button>
+      <button class="tb danger" onclick="toast('账号已禁用（40103）· 已写审计日志','ok')">禁用</button></td>
+    </tr>`).join('')}
+  </table></div>
+  <p class="xsmall" style="margin-top:10px">导入以文件 SHA-256 + 操作者作幂等键，重复上传返回首次结果（40909）；单行失败只记入 failed[]，不回滚整批。</p>
+</div>`;
+
+const RESETS=[
+  {id:301,sid:'20260037',name:'王同学',cls:'播音2401',t:'11-09 13:02',note:'手机丢失，忘记密码'},
+  {id:302,sid:'20260112',name:'李同学',cls:'播音2401',t:'11-09 11:40',note:''},
+];
+AVIEWS.reset=()=>`
+<div class="panel">
+  <h4>找回密码申请 <span class="chip warn" style="font-weight:500">pending 2 条</span></h4>
+  <div class="psub">人工核验身份后重置为 123456 · 学生重新登录进入首次强制改密 · 申请信息不回显差异（防枚举）</div>
+  ${RESETS.map(r=>`
+  <div class="appealcard">
+    <div class="row">
+      <b style="font-family:ui-monospace,monospace;font-size:13px">#${r.id}</b>
+      <span style="font-size:12.5px">${r.sid} · ${r.name} · ${r.cls}</span>
+      <span class="chip warn" style="margin-left:auto">pending</span>
+    </div>
+    <div class="ar">${r.note||'（未填写说明）'}<span class="xsmall" style="display:block;margin-top:4px">提交于 ${r.t} · request_ip 已脱敏哈希</span></div>
+    <div class="row">
+      <button class="tb ok" onclick="toast('已批准 · 密码重置为 123456 · password_changed=0（client_token 幂等）','ok')">批准并重置</button>
+      <button class="tb danger" onclick="toast('已拒绝 · 回写状态与处理备注','ok')">拒绝</button>
+    </div>
+  </div>`).join('')}
+</div>`;
+
+AVIEWS.courses=()=>`
+<div class="panel">
+  <div class="row" style="margin-bottom:12px"><h4 style="margin:0">课程与资料</h4>
+    <button class="tb brand" style="margin-left:auto" onclick="toast('POST /admin/materials/upload · 白名单校验通过','ok')">上传资料</button></div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>章节</th><th>资料</th><th>类型</th><th>大小</th><th>可见范围</th><th>草稿</th></tr>
+    <tr><td>01 新媒体概论</td><td>第1章 课件.pdf</td><td><span class="chip info">pdf</span></td><td>4.2 MB</td><td>已发布</td><td><span class="chip ok">已保存</span></td></tr>
+    <tr><td>02 算法与平台媒体</td><td>案例集：推荐机制拆解.pptx</td><td><span class="chip warn">ppt</span></td><td>8.7 MB</td><td>已发布</td><td><span class="chip ok">已保存</span></td></tr>
+    <tr><td>03 媒介素养与信息辨别</td><td>事实核查工具清单.xlsx</td><td><span class="chip ok">xls</span></td><td>96 KB</td><td>草稿（未发布）</td><td><span class="chip brand">实时保存中</span></td></tr>
+  </table></div>
+  <p class="xsmall" style="margin-top:10px">课程资料由教师人工维护，AI 不介入教学内容生产；章节说明支持草稿实时保存（draft_snapshot · biz_type=course_material）。</p>
+</div>`;
+
+AVIEWS.assess=()=>`
+<div class="panel">
+  <h4>测评任务与题库</h4>
+  <div class="psub">题目人工录入 · 任务组卷经 assessment_question 关联（顺序 / 分值 / 版本快照 · 整改 7）</div>
+  <div class="statgrid" style="margin-bottom:14px">
+    <div class="stat"><div class="sic" style="background:#E8F3FF;color:#1570CD">${IC.exam}</div><b>5</b><span>测评任务</span><div class="sub">已发布 4 · 评定中 1</div></div>
+    <div class="stat"><div class="sic" style="background:#EEF0FF;color:#5B6CFF">${IC.tasks}</div><b>142</b><span>题库题目</span><div class="sub">单选 60 · 多选 24 · 判断 38 · 简答 20</div></div>
+    <div class="stat"><div class="sic" style="background:#E7F8F0;color:#0E9355">${IC.scale}</div><b>86.5</b><span>班级平均总成绩</span><div class="sub">等权口径暂未配置差异化权重</div></div>
+  </div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>任务</th><th>组卷</th><th>权重</th><th>提交</th><th>成绩</th><th>状态</th><th>操作</th></tr>
+    <tr><td>第一单元测评</td><td>20 题（快照 v1）</td><td>25%</td><td>126/128</td><td>均分 84.2</td><td><span class="chip ok">已发布</span></td><td><button class="tb ghost" onclick="toast('成绩只能由教师接口写入 assessment_grade · AI 无写入路径')">成绩管理</button></td></tr>
+    <tr><td>第二单元测评</td><td>18 题（快照 v2）</td><td>25%</td><td>128/128</td><td>均分 81.6</td><td><span class="chip ok">已发布</span></td><td><button class="tb ghost" onclick="toast('已发布 · published=1 对学生可见')">成绩管理</button></td></tr>
+    <tr><td>期中综合测评</td><td>25 题（快照 v1）</td><td>—</td><td>128/128</td><td>评定中</td><td><span class="chip warn">未发布</span></td><td><button class="tb brand" onclick="toast('发布后计入总成绩（weighted_summary 仅取 published=1）','ok')">发布成绩</button></td></tr>
+  </table></div>
+</div>`;
+
+AVIEWS.creations=()=>`
+<div class="panel">
+  <h4>实训创作任务</h4>
+  <div class="psub">作品按版本查看与反馈 · 反馈绑定 work_version_id（整改 9）</div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>任务</th><th>截止</th><th>提交率</th><th>退回</th><th>操作</th></tr>
+    <tr><td>短视频《城市声音》策划与脚本</td><td>11-12 23:59</td><td>96/128</td><td>5</td><td><button class="tb brand" onclick="toast('GET /admin/creations/{id}/works · 版本列表')">查看作品</button></td></tr>
+    <tr><td>H5 互动作品：一份通勤地图报</td><td>11-08 23:59（已截止）</td><td>112/128</td><td>2</td><td><button class="tb brand" onclick="toast('作品版本只读 · 历史评分可回溯到当时内容')">查看作品</button></td></tr>
+  </table></div>
+  <h4 style="margin-top:16px">作品版本明细 · 《城市声音》</h4>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>学生</th><th>当前版本</th><th>提交次数</th><th>AI 声明</th><th>状态</th><th>操作</th></tr>
+    <tr><td>20260001 张同学</td><td>v2</td><td>2 / 3</td><td><span class="chip info">已声明</span></td><td><span class="chip brand">已提交</span></td><td><button class="tb ghost" onclick="toast('版本历史：v1 (11-08) → v2 (11-09)，均不可变')">版本历史</button></td></tr>
+    <tr><td>20260002 李同学</td><td>v1</td><td>1 / 3</td><td><span class="chip">未声明</span></td><td><span class="chip bad">已退回</span></td><td><button class="tb brand" onclick="toast('退回需填写意见 · 绑定被退回版本号','ok')">填写反馈</button></td></tr>
+    <tr><td>20260045 赵同学</td><td>—</td><td>0 / 3</td><td>—</td><td><span class="chip warn">草稿中</span></td><td><button class="tb ghost" onclick="toast('草稿实时保存 · client_version 乐观锁')">查看草稿</button></td></tr>
+  </table></div>
+</div>`;
+
+const APPEALS=[
+  {id:451,sid:'20260045 赵同学',reason:'评语与作品内容不符，且存在人身化表述',time:'11-09 17:00'},
+  {id:452,sid:'20260066 陈同学',reason:'评分明显偏低，疑似未认真阅读作品',time:'11-09 12:31'},
+];
+AVIEWS.reviews=()=>{
+  const dims=[['主题与立意',4.2,.25],['内容创意',3.8,.25],['媒介适配',4.0,.20],['专业规范',4.3,.15],['传播伦理',4.5,.15]];
+  const works=[
+    ['《算法推荐与信息茧房》v2',4.2,3.8,4.0,4.3,4.5,4.12,3],
+    ['《通勤地图报》v1',4.5,4.2,3.9,4.1,4.4,4.26,3],
+    ['《直播间里的田野调查》v3',3.9,4.0,4.1,3.8,4.2,3.98,3],
+    ['《声音的形状》v1',4.0,4.4,4.3,4.0,4.6,4.24,2],
+    ['《一条被折叠的街》v2',3.8,3.6,3.7,4.0,4.1,3.80,3],
+  ];
+  return `
+  <div class="panel" style="margin-bottom:14px">
+    <div class="row"><h4 style="margin:0">互评任务 #7 · 第二次作品互评</h4>
+      <span class="chip brand" style="margin-left:8px">匿名 · 随机分配</span>
+      <span class="chip">每人 3 份</span><span class="chip warn">截止 11-11 23:59</span>
+      <button class="tb ok" style="margin-left:auto" onclick="toast('结果已发布 · published=true，学生可见汇总（不含评阅人身份）','ok')">发布结果</button></div>
+    <div class="psub">关联创作任务「短视频《城市声音》」· 分配已排除自评 · 统计先排序物化再分组（整改 6）</div>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>作品（被评版本）</th><th>主题</th><th>创意</th><th>适配</th><th>规范</th><th>伦理</th><th>加权均分</th><th>被评次数</th></tr>
+      ${works.map(w=>`<tr><td style="font-weight:600">${w[0]}</td>${[1,2,3,4,5].map(i=>`<td>${w[i].toFixed(1)}</td>`).join('')}<td><b style="color:var(--brand)">${w[6].toFixed(2)}</b></td><td>${w[7]} <span class="xsmall">/ 3</span></td></tr>`).join('')}
+    </table></div>
+  </div>
+  <div class="panel">
+    <h4>申诉处理 <span class="chip warn" style="font-weight:500">pending 2 条 · 独立 peer_review_appeal 表（整改 8）</span></h4>
+    <div class="psub">处理须填写结论（accepted / rejected）与意见 · 回写 handled_by / handled_at</div>
+    ${APPEALS.map(a=>`
+    <div class="appealcard">
+      <div class="row"><b style="font-family:ui-monospace,monospace">#${a.id}</b>
+        <span style="font-size:12.5px">${a.sid} · 提交于 ${a.time}</span>
+        <span class="chip warn" style="margin-left:auto">pending</span></div>
+      <div class="ar">申诉理由：${a.reason}</div>
+      <div class="row">
+        <input placeholder="处理意见（1—512 字，将回写 handle_comment）" style="flex:1;border:1.5px solid var(--line);border-radius:9px;padding:8px 11px;font-size:12.5px">
+        <button class="tb ok" onclick="toast('已受理 · handle_comment 已回写，学生可见处理进度与意见','ok')">受理</button>
+        <button class="tb danger" onclick="toast('已驳回 · 状态 rejected · 意见已回写','ok')">驳回</button>
+      </div>
+    </div>`).join('')}
+  </div>`;
+};
+
+AVIEWS.conversations=()=>`
+<div class="panelgrid">
+  <div class="panel">
+    <h4>学生画像复核 <span class="chip warn" style="font-weight:500">待复核 14 份</span></h4>
+    <div class="psub">未复核版本不对学生展示 · 复核人写入 portrait_history.reviewed_by（整改 4）</div>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>学生</th><th>版本</th><th>整体</th><th>证据</th><th>操作</th></tr>
+      <tr><td>20260001 张同学</td><td>v3</td><td><span class="chip info">provisional</span></td><td>9 条</td><td><button class="tb brand" onclick="toast('复核通过 · reviewed_by 已写入，v3 对学生可见','ok')">复核发布</button></td></tr>
+      <tr><td>20260002 李同学</td><td>v2</td><td><span class="chip ok">sufficient</span></td><td>12 条</td><td><button class="tb brand" onclick="toast('复核通过','ok')">复核发布</button></td></tr>
+      <tr><td>20260045 赵同学</td><td>v1</td><td><span class="chip warn">insufficient</span></td><td>3 条</td><td><button class="tb ghost" onclick="toast('可人工修正维度结论 · 修正前后版本均留档')">人工修正</button></td></tr>
+    </table></div>
+    <h4 style="margin-top:16px">授权会话查看</h4>
+    <div class="psub">按课程授权过滤 · 教师仅可查看其授课课程下的学生数据（40302 越界拦截）</div>
+    <div class="feed"><span class="fd" style="background:#5B6CFF"></span><div class="grow"><b>张同学 · 会话 #12</b>「算法推荐与信息茧房」6 条消息 · 2 条画像证据<div class="ft">失败消息（timeout）不计入有效证据</div></div><button class="tb ghost" onclick="toast('会话详情 · 仅查看，不含模型内部上下文')">查看</button></div>
+    <div class="feed"><span class="fd" style="background:#F59E0B"></span><div class="grow"><b>刘同学 · 会话 #15</b>已按学生申请删除（purge_conversation）<div class="ft">消息与证据清理 · 快照脱敏 · 画像已重算 · 已写审计</div></div><button class="tb ghost" onclick="toast('删除联动日志：affected {messages: 8, evidence: 3, sanitized: 2}')">审计</button></div>
+  </div>
+  <div class="panel">
+    <h4>班级维度均分</h4>
+    <div class="psub">GET /admin/analytics/class</div>
+    <div class="bchart">
+      ${[['信息获取',72],['信息辨别',68],['媒介认知',75],['内容理解',71],['媒介伦理',63]].map(b=>`<div class="bc"><span class="bname">${b[0]}</span><div class="btrack"><i style="width:${b[1]}%"></i></div><span class="bval">${b[1]}</span></div>`).join('')}
+    </div>
+    <p class="xsmall" style="margin-top:10px;line-height:1.7">画像数据边界：不得脱离对话证据生成；互评结果与作品得分不参与画像（业务线隔离红线）。</p>
+  </div>
+</div>`;
+
+AVIEWS.ai=()=>`
+<div class="panelgrid">
+  <div class="panel">
+    <h4>大模型服务配置</h4>
+    <div class="psub">API Key 数据库加密存储 · 仅服务端内存解密 · 前端仅显示后四位掩码（整改 12：统一 teacher 权限）</div>
+    <div class="keymask"><span class="kd"></span>sk-****-****-****-3f7a <span style="margin-left:auto;font-size:10px;color:#8A93A6">AES-256 · ai_config</span></div>
+    <div class="row" style="margin-top:14px;gap:10px">
+      <div class="field" style="flex:1;margin:0"><label>服务地址 base_url</label><input value="https://api.example.cn/v1"></div>
+    </div>
+    <div class="row" style="margin-top:10px;gap:10px">
+      <div class="field" style="flex:1;margin:0"><label>模型名称</label><input value="qwen-plus"></div>
+    </div>
+    <div class="row" style="margin-top:14px;gap:10px">
+      <button class="btn primary mini" onclick="testAI(this)">连接测试</button>
+      <button class="btn ghost mini" onclick="toast('Key 已更新并加密写入 · 立即生效','ok')">更新 Key</button>
+    </div>
+    <p class="xsmall" style="margin-top:12px;line-height:1.7">超时 30s / 重试 1 次（沿用 V3.0，整改 3 本轮不调整）；测试成功置 status=active，失败置 error 且不启用。</p>
+  </div>
+  <div class="panel">
+    <h4>AI 服务降级矩阵（HLD 8.5）</h4>
+    <div class="tblwrap"><table class="tbl">
+      <tr><th>功能</th><th>AI 不可用时</th></tr>
+      <tr><td>AI 助手问答</td><td><span class="chip bad">不可用</span> 提示「AI 服务暂不可用」</td></tr>
+      <tr><td>AI 辅助创作</td><td><span class="chip warn">置灰</span> 不影响作品提交</td></tr>
+      <tr><td>作品提交 / 互评 / 资料</td><td><span class="chip ok">正常可用</span></td></tr>
+      <tr><td>画像查看</td><td><span class="chip ok">正常</span> 展示最近已生成版本</td></tr>
+    </table></div>
+  </div>
+</div>`;
+function testAI(btn){
+  btn.textContent='测试中…';btn.disabled=true;
+  setTimeout(()=>{btn.textContent='连接测试';btn.disabled=false;toast('连接测试成功 · status=active（test_result: ok）','ok');},900);
+}
+
+AVIEWS.skill=()=>`
+<div class="panel">
+  <h4>Skill 版本与评分锚点</h4>
+  <div class="psub">skills/xiaoxin/skill.md · 启动加载至内存 · 支持手动热重载 · rubric_version 随画像版本留档</div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>版本</th><th>rubric_version</th><th>校验和</th><th>加载时间</th><th>操作</th></tr>
+    <tr><td>当前</td><td><span class="chip brand">rubric-2026-11-09</span></td><td style="font-family:ui-monospace,monospace">a3f9…c2</td><td>11-09 09:00</td><td><button class="tb brand" onclick="toast('热重载成功 · 评分锚点已更新（校验和已核对）','ok')">热重载</button></td></tr>
+    <tr><td>历史</td><td>rubric-2026-10-28</td><td style="font-family:ui-monospace,monospace">7d21…9e</td><td>10-28 09:00</td><td><button class="tb ghost" onclick="toast('历史版本只读')">查看</button></td></tr>
+  </table></div>
+  <h4 style="margin-top:16px">画像评分锚点（示例 · information_identification）</h4>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>档位</th><th>分值区间</th><th>行为描述</th><th>基准分</th></tr>
+    <tr><td>L1</td><td>0—40</td><td>完全接受未经核实的信息，无质疑意识</td><td>—</td></tr>
+    <tr><td>L2</td><td>41—60</td><td>偶有质疑但无核查行为</td><td>—</td></tr>
+    <tr><td>L3</td><td>61—80</td><td>主动质疑并尝试核查来源</td><td><b>70</b></td></tr>
+    <tr><td>L4</td><td>81—100</td><td>系统性事实核查、能说明核查路径</td><td><b>90</b></td></tr>
+  </table></div>
+  <p class="xsmall" style="margin-top:10px;line-height:1.7">模型只输出证据摘要与命中档位，<b>不得输出 score</b>；后端按锚点基准分 + 证据条数增益（每条 +2，上限 +10）计算；有效证据 &lt; 2 条强制 score=null。</p>
+</div>`;
+
+const TASKS=[
+  [1024,'portrait_analyze','success',0,'—','11-09 15:12',''],
+  [1025,'review_assign','success',0,'—','11-09 15:40',''],
+  [1031,'purge_conversation','running',0,'worker-1 · lease 60s','11-09 14:55',''],
+  [1033,'portrait_analyze','failed',2,'模型输出含 score 字段，整体拒绝写入（脱敏）','11-09 16:02',''],
+  [1036,'deadline_scan','success',0,'—','每 5 分钟',''],
+  [1041,'draft_cleanup','dead',3,'清理超时：数据库连接中断（脱敏）','11-09 06:00',''],
+];
+AVIEWS.tasks=()=>`
+<div class="panel">
+  <h4>异步任务监控 <span class="chip" style="font-weight:500">async_task · 持久化任务表（整改 10）</span></h4>
+  <div class="psub">Worker 独立进程单实例领取 · 心跳 10s 续约 · 租约 60s · 退避 10s/30s/90s · max_retry=3</div>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>ID</th><th>类型</th><th>状态</th><th>重试</th><th>last_error（已脱敏）</th><th>时间</th><th>操作</th></tr>
+    ${TASKS.map(t=>`<tr>
+      <td style="font-family:ui-monospace,monospace">${t[0]}</td>
+      <td><span class="chip ${t[1].startsWith('portrait')?'brand':t[1].startsWith('review')?'info':t[1].startsWith('purge')?'warn':''}">${t[1]}</span></td>
+      <td><span class="chip ${t[2]==='success'?'ok':t[2]==='failed'?'bad':t[2]==='dead'?'bad':t[2]==='running'?'info':''}">${t[2]}</span></td>
+      <td>${t[3]}/3</td>
+      <td class="small">${t[4]||'—'}</td>
+      <td class="small">${t[5]}</td>
+      <td>${t[2]==='dead'?'<button class="tb brand" onclick="toast(\'任务 #1041 已重置为 pending（仅 dead 状态可人工重试 · 40910 拦截非 dead）\',\'ok\')">人工重试</button>':''}</td>
+    </tr>`).join('')}
+  </table></div>
+  <p class="xsmall" style="margin-top:10px;line-height:1.7">任务类型：portrait_analyze（画像分析）· review_assign（互评分配）· deadline_scan（截止扫描，每 5 分钟）· purge_conversation（删除联动）· draft_cleanup（草稿清理，每日）。Web 层单 Uvicorn worker 部署，任务不依赖进程内队列。</p>
+</div>`;
+
+/* ================= 启动 ================= */
+function tick(){const n=new Date();$('#clock').textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
+setInterval(tick,10000);
+renderStudent();
+renderAdmin();
+</script>
+</body>
+</html>
